@@ -1,0 +1,65 @@
+{
+  "name": "@gmvjs/source2",
+  "version": "0.1.2",
+  "description": "gmv: Source 2 (Valve) — Counter-Strike 2 models and maps (vmdl_c, vmap_c, vtex_c, vmat_c), glTF bridge",
+  "keywords": [
+    "gmv",
+    "source2",
+    "gltf"
+  ],
+  "license": "MIT",
+  "author": "Alexander Shibisty",
+  "homepage": "https://github.com/shibisty/gmv/tree/main/packages/source2#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shibisty/gmv.git",
+    "directory": "packages/source2"
+  },
+  "bugs": {
+    "url": "https://github.com/shibisty/gmv/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "gmv-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./gltf": {
+      "gmv-source": "./src/games/gltf.ts",
+      "types": "./dist/games/gltf.d.ts",
+      "import": "./dist/games/gltf.js"
+    },
+    "./cs2": {
+      "gmv-source": "./src/games/cs2.ts",
+      "types": "./dist/games/cs2.d.ts",
+      "import": "./dist/games/cs2.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs"
+  },
+  "dependencies": {
+    "@gmvjs/core": "^0.1.2",
+    "fzstd": "^0.1.1",
+    "@gmvjs/codecs": "^0.1.2",
+    "@gmvjs/source1": "^0.1.2"
+  },
+  "peerDependencies": {
+    "@gmvjs/assimp": "^0.1.2"
+  },
+  "devDependencies": {
+    "@gmvjs/test-utils": "^0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

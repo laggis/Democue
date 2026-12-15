@@ -1,0 +1,720 @@
+DemoCue 0.27.0 Public Beta | Windows x64 | GPL-3.0-only
+Klicka på versionen i sidhuvudet för licensen. Se START.txt för Core och Full.
+
+DemoCue 0.26.0 • WINDOWS x64
+
+RAPPORTER • 0.26.0
+Stäng äldre versioner, packa upp hela ZIP-filen och starta DemoCue.exe.
+Ladda om http://localhost:47831/ på samma dator.
+
+Öppna en match, välj spelare och kontrollera text och bevis i
+rapportverktyget. Spara rapport skapar en lokal kopia. Ingenting skickas.
+Identiska kopior sparas bara en gång. Ändrad text skapar en ny post.
+Rapporter → Detaljer visar text, eventuella tidsmarkeringar och
+YouTube-länkar. Uppdatera status och privata anteckningar manuellt.
+Välj Avstängd för att ange antal dagar. Spara ändringar.
+Översikt visar statistik från alla sparade rapporter oavsett profil.
+Statusen är din egen uppgift och kontrolleras inte med FACEIT.
+
+Rapporter lagras i klartext i %LOCALAPPDATA%\PenguinDemoStudio\reports.json
+med namn, spelar-ID, matchnyckel, karta, text, sammanhang, markeringar,
+eventuellt video-ID, datum, status, längd och anteckningar.
+Ljud och videofiler kopieras inte. Radering av en demo lämnar rapporten
+kvar. Radera rapport i Detaljer tar bort den enskilda posten.
+Inställningar → Integritet → Radera alla appdata tar även bort historiken.
+
+PRESTANDA OCH STABILITET • 0.25.0
+Bygger på 0.23.0. Inga FACEIT-nycklar eller onlinebevakning.
+Stäng tidigare versioner, packa upp hela ZIP-filen i en ny mapp och
+kör DemoCue.exe. Ladda om http://localhost:47831/ på samma dator.
+Om du testat 0.24.0 kan en gammal watchlist.json finnas kvar i
+%LOCALAPPDATA%\PenguinDemoStudio. Den här versionen använder inte filen.
+
+Import visar andelen lästa byte för aktuellt steg. Kontroll av en möjlig
+dubblett och själva analysen har egna mätare. Efter läsningen kan analys
+återstå. Avbryt import är tillgängligt fram till sparandet. Stoppa kö
+försöker även avbryta den aktiva importen. Redan sparade matcher behålls.
+En fil får vara högst 2 GiB och uppackad demo högst 4 GiB.
+Appen söker efter identiska filer via namn eller känd filstorlek och
+bekräftar med SHA-256. Äldre analyser kan sakna originalstorlek.
+Olika packningar av en demo har olika filinnehåll och kan få egna poster.
+Vid start rensas kända tillfälliga appfiler äldre än ett dygn.
+Originaldemos och exporter påverkas inte av denna rensning.
+Efter första röstanalyseringen kan Windows hålla modellfilen öppen
+för läsning. Stäng DemoCue innan du uppdaterar eller tar bort talpaketet.
+
+SPELARE OCH GRANSKNING • 0.23.0
+Menyn minns om den var hopfälld. Sök på namn eller SteamID64.
+Tryck Enter när bara en spelare visas. Ange ditt SteamID64 i
+Inställningar om du vill ha DU-markeringen.
+Klicka på initialerna för att välja en bild från datorn (PNG, JPEG
+eller WebP, max 5 MB). Klicka igen för att ta bort bilden.
+Bilden används bara i den öppna matchen och sparas inte.
+Matchanteckning är samma lokala text som i FACEIT-vyn, max 500 tecken.
+Klicka på Spara anteckning. Spara en tom text för att radera den.
+Efter röstgranskning visar orange fält möjliga träffar för spelaren
+och filtret. Nästa träff spelar upp en träff i taget. Kontrollera
+ljudet och sammanhanget. Text och tider kan vara fel.
+
+Granska & rapportera öppnas först. Välj Matchanalys, Höjdpunkter, Replay eller Matchstatistik i vänstermenyn. Vyerna delar spelare och utkast medan matchen är öppen.
+
+RÖSTGRANSKNING • 0.21.2
+Varje röstsegment transkriberas separat. Många korta segment kan ta
+längre tid. Öppna matchen och granska den valda spelarens röst igen.
+Lyssna spelar upp raden i sitt segment. ±5 s ger sammanhang från
+samma spelare och runda med förkortade pauser. Tider är ungefärliga.
+Kontrollera text kör samma modell igen på ett kort ljudavsnitt med
+andra inställningar. Originaltexten ligger kvar. Även två lika resultat
+kan vara fel. Kontrollera alltid ljudet innan du rapporterar.
+Avfärda döljer en träff tillfälligt i listan. Visa avfärdade och
+Återställ tar tillbaka den. Kontrollera befintliga utkast separat.
+
+Starta DemoCue.exe och öppna http://localhost:47831/ på samma dator.
+Adressen kan bokmärkas. Om porten är upptagen, stäng den andra kopian
+av DemoCue eller kontrollera vilket program som använder port 47831.
+Ladda om gamla flikar efter omstart.
+
+RÖSTGRANSKNING • 0.21.1
+Ingen röstgranskning startar automatiskt. Kryssrutan är borttagen.
+Välj Importera och välj röst under Nedladdningar eller öppna en match
+på vanligt sätt och tryck på Granska röster vid matchens namn.
+Välj en spelare med inspelat ljud eller Alla röster. Välj språk och
+eventuella egna sökord. Tryck sedan på Starta granskning eller
+Granska alla röster. Du kan stänga panelen utan att starta något.
+
+Spelarvalet styr både vilka spår som granskas och vilka träffar som
+visas. Vid byte till Alla röster används befintliga utskrifter igen.
+Spelarvalet återställs när en ny match öppnas. Avbryt stoppar
+pågående granskning. Att bara fälla ihop panelen stoppar den inte.
+
+PRESTANDA • 0.21.0
+Packa upp hela ZIP-filen i en egen mapp. Stäng tidigare version,
+starta DemoCue.exe och ladda om gamla flikar. Använd samma
+Windows-konto för att komma åt det befintliga biblioteket.
+
+När du väljer en fil med ett namn som redan finns i biblioteket
+kontrollerar DemoCue hela filen med SHA-256. En aktuell analys
+med matchande innehåll kan öppnas direkt. Om innehållet ändrats
+eller analysen är för gammal analyseras filen igen. En fil som bytt
+namn kan behöva analyseras igen. Öppna gärna sparade matcher direkt
+från biblioteket om du vill slippa läsa originalfilen.
+
+Analysen har en begränsad meddelandekö för att minska minnestoppen.
+En första import kan därför ta lite längre tid. Exporten återanvänder
+bakgrunden vid fast 2D-kamera och paketerar video i mindre block.
+Långa klipp i 1080p behöver fortfarande mer minne än korta i 720p.
+Inställningar för kvalitet och bildfrekvens är oförändrade.
+
+CLIP CREATOR • 0.20.0
+Öppna Replay. Sätt start och slut eller välj Senaste 15 s.
+Välj en profil i Clip Creator och förhandsvisa innan du exporterar.
+• YouTube ger 1920 × 1080, 60 FPS och 18 Mbps.
+• Shorts ger 1080 × 1920, 30 FPS och 12 Mbps.
+• Liten fil ger 1280 × 720, 30 FPS och 2 Mbps.
+
+Profilerna ändrar bildinställningarna för den öppna matchen. Röster
+väljer du i replayens ljudmeny. Kontrollera röstmix och synliga namn.
+I layouten Helskärm fyller replayen bilden. En valfri titel visas i
+upp till fyra sekunder. Spelarlistan och matchstatistiken döljs men
+namnen i replayen kan fortfarande synas. Prova Närvy för Shorts.
+Klassisk layout är standard. Rapportexport använder alltid klassisk
+layout utan egen titel, med vald upplösning, orientering och kvalitet.
+Direktexport av höjdpunkter följer layouten i Clip Creator.
+
+Filstorlek före export avser enbart video och är en uppskattning.
+Den faktiska MP4-storleken visas efter export. Högre kvalitet och
+60 FPS kräver mer resurser. Vid problem, prova ett kortare klipp
+eller Liten fil. Förhandsvisningen visar utsnitt och innehåll.
+Exportera MP4 för att kontrollera komprimeringen. Ingen automatisk
+uppladdning sker.
+
+3D-REPLAY • 0.19.0
+Välj Replay → 3D Replay → Närvy för att följa en spelare.
+Mjuk följning är på från start. Stäng av för direkt kameraföljning.
+Dra för att rotera och skrolla för att zooma. Spelarmodellerna har
+ny belysning, mjukare kontaktskuggor och tydligare landningar.
+Rörelserna mellan demots mätpunkter är uppskattade.
+
+Välj Spelarens nivå i menyn Alla våningar. Då visas ett intervall
+på 96 höjdenheter över och under den valda spelarens fötter.
+Om position saknas visas alla våningar. Höjdfiltret kan dölja
+spelare och delar av trappor. Det känner inte igen separata rum.
+Rörelsespår är fortfarande standard och visar ungefärlig geometri.
+Välj Alla våningar för att få hela bilden inför en export.
+
+MATCHANALYS • 0.18.0
+Öppna en match och välj Matchanalys. Välj spelare och filtrera på
+CT, T eller båda sidor. Bara avslutade liverundor ingår.
+Rundor visar bland annat egen utrustning när frystiden tar slut,
+K/D/A, skada, första eliminering och clutch. Klicka på tiden för
+replay eller kopiera ett CS2-kommando med knapparna CS2 och −5 s.
+Spelardueller visar direkta elimineringar mellan motståndare, även
+efter avgörandet fram till nästa runda. Öppna antalet dueller för
+att se enskilda händelser och hoppa till fem sekunder före dem.
+K/D visas som streck när antalet dödsfall är noll.
+
+Ekonomi visar lagens utrustningsvärde, med sparad utrustning inräknad.
+Staplarna visar CT i blått och T i orange. Vinstprocenten följer den
+valda spelarens lag. Endast kompletta lag med fem värden inom 0,6 s
+från frystidens slut ingår. Köptypen uppskattas från utrustning och
+kvarvarande pengar. R1 och sidbyte vid R13 antas vara pistolrundor.
+Streck betyder att underlag saknas. Prova att importera originalet
+igen om en äldre analys saknar detaljer.
+
+Whisper kör på datorns processor, ett spår åt gången. Avbryt stoppar
+kön och behåller färdiga utskrifter i fliken tills matchen stängs.
+
+DemoCue söker efter ett begränsat urval svenska och engelska ord
+och fraser. Lägg till egna sökord med komma mellan dem. Språkvalet
+styr taligenkänningen. Det översätter inte ordlistan. Bara inspelade
+röstspår kan granskas. Kontrollera antalet hela spår och eventuella
+fel. Maxlängd per spår är 30 minuter.
+Tidigare utskrifter, även delutskrifter, återanvänds. Rensa en spelares
+utskrift under Röstutskrift för att köra om just det spåret.
+
+Välj Lyssna för att höra ljudet eller Granska för att öppna raden
+i spelarens utskrift. Kontrollera talare, sammanhang och ordalydelse
+innan du markerar Bevis. Taligenkänningen kan hitta på ord. En träff
+bevisar ingen överträdelse och en tom lista kan missa kränkningar.
+Ingen spelare rapporteras automatiskt.
+
+CS2 OCH HÄNDELSETIDSLINJE • 0.17.0
+Öppna samma demo i CS2. I DemoCue väljer du Replay och sedan
+Händelsetidslinje. Filtrera på röst, chatt eller matchhändelser.
+Tryck på tiden för att gå till fem sekunder före händelsen i DemoCue.
+Tryck på CS2 för att kopiera exakt tick eller −5 s för fem sekunders
+försprång. Klistra in kommandot i CS2-konsolen och tryck Enter.
+Vid 64 ticks/s motsvarar tick 1337 med försprång demo_gototick 1017.
+I Höjdpunkter utgår knapparna från spelarens första eliminering
+i rundan eller från starten av en clutch utan elimineringar.
+Knapparna styr inte CS2 och ändrar inga ljudinställningar i spelet.
+Rösttider kan avvika. Röstspåret måste finnas och vara hörbart i CS2.
+
+SMART EVIDENCE BUILDER • 0.16.4
+1. Välj spelare och transkribera i Röstutskrift. Markera Bevis vid
+   önskade repliker. Urvalet finns kvar även när du filtrerar listan.
+2. Lyssna på varje rad i panelen under listan och rätta texten.
+   Tiderna här gäller röstspåret. Kontrollera även vem som talar.
+3. Välj Bara utkast för enbart text. För video kan du välja marginal
+   och texta enbart granskade repliker. Kontrollera även ljudet runt
+   varje markering. Närliggande repliker kan höras även utan undertext.
+4. Välj Förbered och förhandsvisa. Befintliga markeringar ingår.
+   Gränserna är 30 markeringar, 6 klipp, 180 s och 1 000 tecken.
+   Ett manuellt textutkast behålls och behöver uppdateras för hand.
+5. Exportera MP4. Ladda själv upp den oförändrade videon om du vill.
+   Klistra in YouTube-länken och välj Ta med YouTube-tidslänkar i
+   utkastet. Kontrollera längden igen. Länkarna kan starta några
+   sekunder före repliken. Kontrollera alla tider före delning.
+
+Tider och taligenkänning är ungefärliga. Granskade texter kopieras
+till rapporten. Rensat urval tar inte bort tidigare tillagda rader.
+Ingen video eller rapport skickas automatiskt.
+
+UNDERTEXTER • 0.16.3
+1. Välj en spelare, öppna Röstutskrift och transkribera. Lyssna på
+   inspelningen. Kryssa ur Undertext på de rader som inte ska komma
+   med. Redigera ändrar undertexten, högst 120 tecken. En befintlig
+   rapporttext ändras inte vid redigering av undertexter.
+2. Slå på spelarens ljud och Undertexter i Skapa rapport, Höjdpunkter
+   eller Clip Creator. Undertexter är från början av och aktiveras för
+   varje vy separat. Vid spelarbyte eller ny utskrift stängs de av igen.
+   Endast den valda spelarens röst får undertexter, även i en ljudmix.
+3. Förhandsvisa. Endast hela rader visas. Om en rad kapas av en klippgräns
+   kan du förlänga klippet. + Rapport
+   förlänger klippet för att få med hela raden om den ryms i ett segment.
+4. Exportera MP4. Undertexterna blir en permanent del av bilden.
+   Ladda ner SRT sparar samma tider som en separat textfil. För en video
+   med valbara undertexter, spara SRT och exportera sedan samma video
+   igen med Undertexter avstängt. Behåll klippordning och hastighet.
+5. Kontrollera alltid synk, ord och spelarnamn innan du delar. Rösttider
+   är ungefärliga. Undertexterna sparas lokalt. Ingen automatisk uppladdning.
+
+LOKAL RÖSTUTSKRIFT • 0.16.2
+Packa upp hela ZIP-filen. Behåll mappen speech intill DemoCue.exe.
+Whisper Base och whisper.cpp ingår. Ingen nedladdning sker i appen.
+Om du inte vill använda taligenkänning kan du ta bort mappen speech
+och dölja Röstutskrift i Inställningar → Funktioner.
+
+1. Öppna en match med ljud och välj en spelare. Öppna Röstutskrift
+   under röstsegmenten. Välj gärna det talade språket, särskilt vid
+   korta klipp. Automatisk språkidentifiering kan gissa fel.
+2. Välj hela röstspåret eller dra på vågformen och välj Markerat ljud.
+   Klicka på Transkribera röst. Datorns CPU kör en uppgift åt gången.
+   Gränsen är 30 minuter. För långa
+   spår, markera en kortare del. Ny körning ersätter tidigare resultat.
+3. Sök i texten. Klicka på en tid för att lyssna. Tiden gäller det
+   kompakta röstspåret, inte YouTube-videon. Runda och uppskattad tick
+   gäller början av raden.
+4. Kontrollera ord, sammanhang och spelare mot ljudet. Modellen kan
+   lägga till ord som aldrig sagts. + Rapport låter dig rätta texten
+   innan den läggs i utkastet som ungefärlig utskrift. Översättning
+   ingår inte. Kontrollera att hela uttalandet
+   hörs i förhandsvisningen. Öka klippets tidsmarginal vid behov.
+5. Spelarbyte avbryter pågående jobb. Resultaten finns per spelare i
+   flikens minne. Rensa utskrift gäller vald spelare. Att stänga
+   matchen rensar alla utskrifter. Redan kopierad text i ett utkast,
+   på urklipp eller i en annan app behöver tas bort separat.
+   Radera alla appdata tar inte bort programmets modellfiler.
+
+Whisper kräver x64-processorn och Microsoft Visual C++ x64-runtime.
+Om DLL-filer saknas, packa upp ZIP-filen igen och kontrollera runtime
+från Microsoft https://aka.ms/vc14/vc_redist.x64.exe
+
+VIDEOBEVIS • 0.16.1
+1. Markera händelser under Skapa rapport. Skriv en kort beskrivning
+   på engelska per rad i Videobevis. Tal transkriberas inte automatiskt.
+2. Förhandsvisa och exportera MP4 i rapportdelen. Ladda ner filen.
+   Först efter lyckad export visas automatiska tider för den senaste
+   rapportvideon. Kontrollera ljud, chatt och tider i filen.
+3. Behåll matchen öppen. Ladda själv upp den oförändrade filen på
+   YouTube om du vill dela den. Klistra in länken under Videobevis.
+   DemoCue skapar länkar lokalt utan att läsa från YouTube. Kontrollera
+   att mottagaren har tillgång. Länkar öppnas bara när du klickar.
+4. Välj 0, 3, 5 eller 10 sekunders försprång. Rapporten visar den riktiga
+   markeringstiden. Länken kan börja tidigare. Kopiera en länk eller
+   alla bevis. Det senare är en separat lista utan rapportens teckengräns.
+5. För andra eller redigerade videor kan du skriva över tider eller
+   välja + Manuell tid. Använd 02:30, 2.30 eller 01:02:30. Töm en
+   överskriven tid för att återgå till exportens tid. Ändringar av
+   markeringar eller exportval kan kräva ny export. Kontrollera alltid
+   att länk och tider hör till samma uppladdning. Rösttider är ungefärliga.
+6. Kopiera utkast, tider och länkar innan du stänger eller byter match.
+
+HÖJDPUNKTER • 0.16.0
+1. Öppna en match med replaydata. Öppna Höjdpunkter ovanför Replay.
+   Välj en spelare. Mina höjdpunkter visas om ditt valfria SteamID64
+   i Inställningar → Bibliotek finns i matchens replay.
+2. Filtrera rundor efter 2K+, 3K+, ace, vunna clutches, huvudskott
+   eller öppningskill. HS visar längsta följden av kills med huvudskott.
+   Endast avslutade rundor ingår. Händelser efter avgörandet räknas inte.
+   Vunna 1v1–1v5 kräver fulla 5v5-lag. Ofullständiga data kan ge fel.
+3. Välj 2, 3, 5 eller 8 sekunder före och efter varje händelse.
+   Filtret väljer rundor. Även andra kills av spelaren i samma runda
+   ingår. För clutches ingår även början och avgörandet.
+   Överlapp slås ihop och mellanrum klipps bort. En runda kan ge flera
+   klipp. Klicka på Visa replay för att hoppa till rundans första klipp.
+4. Kryssa för rundor eller välj Välj bästa rundorna. Automatiskt urval
+   väger samman ace, clutchens storlek, kills, huvudskott och öppningskill.
+   Högst 6 klipp och 180 sekunder. Urvalet följer matchens ordning.
+   Byte av spelare, filter eller tidsmarginal rensar markeringarna.
+5. Förhandsvisa och exportera MP4 direkt i normal hastighet.
+   Röster är avstängda från början. Vald röst inkluderar bara vald spelares
+   inspelade ljud i klippen. Kontrollera namn och ljud innan du delar.
+   + Clip Creator lägger i stället till tidsintervall i den vanliga kön
+   där Clip Creators egna ljud- och hastighetsval gäller.
+6. Dölj vyn via Inställningar → Funktioner. Ingen extern tjänst behövs.
+
+SKAPA RAPPORT • 0.15.0
+1. Välj spelaren. Pausa vid en rösttid eller replaytick och lägg till den
+   i rapporten. Du kan också klicka på + Citat i chatten. Namnet måste
+   motsvara exakt en spelare. Kontrollera avsändaren innan du går vidare.
+2. Välj anledning och skriv eventuell kontext på engelska. Egen text och
+   citat översätts inte. Utkastet är högst 1 000 tecken. Skapa utkast
+   bygger om texten efter egna ändringar. Kontrollera texten innan kopiering.
+3. Klicka på en händelse för att granska den. Ta bort en markering med ×.
+   Rapporten kan innehålla högst 30 markeringar per spelare.
+4. Om replay finns och Clip Creator är aktiverad kan du välja 3, 5, 10
+   eller 15 sekunder före och efter markeringen. Chatt får 4 extra sekunder
+   efteråt. Överlapp slås ihop. Max 6 intervall och 180 s sammanlagt.
+   Rapportklipp använder normal hastighet och lämnar din klippkö orörd.
+5. Kontrollera Vald röst. Bara den spelarens ljud kan ingå, med spelarens
+   volym. Utan röstmarkering är ljud av från början. Chattcitat i videon
+   kräver aktivt val. Endast markerade citat visas i upp till 4 sekunder,
+   högst tre samtidigt. Långa citat kan kortas. Spelarnamn kan synas.
+   Förhandsvisa före export. Rösttiderna är ungefärliga.
+6. Kopiera rapport och eventuell videolänk separat. Öppna matchrummet
+   manuellt om knappen finns. DemoCue laddar inte upp klipp eller skickar
+   rapporter. Osparade utkast och markeringar finns bara i den öppna matchfliken.
+   Kopiera innan du byter match eller språk, laddar om eller stänger.
+
+PERSONLIG ÖVERSIKT OCH INTEGRITET • 0.14.0
+Ange ditt eget valfria SteamID64 i Inställningar → Bibliotek.
+Översikt omfattar hela biblioteket. FACEIT → Min profil omfattar bara
+demos med igenkännbara FACEIT-filnamn. Varje importerad analys räknas
+separat. Välj karta och sedan antal senaste importer i urvalet.
+Grafen visar högst 20 demos i importordning, inte matchdatum.
+Öppna en match genom att klicka på en stapel eller ett personbästa.
+Kvoter använder summor i urvalet. Saknade mått visas som streck.
+Ofullständiga demos och sidbyten kan påverka statistiken.
+
+Inställningar → Integritet visar lokal lagring under
+%LOCALAPPDATA%\PenguinDemoStudio. Ta bort profil-ID stänger av
+översikten. ID:n i befintliga matchanalyser finns fortfarande kvar.
+Stäng andra flikar före rensning. Radera alla appdata kräver DELETE
+och ett klick på Radera permanent. Då raderas även favoriter, röster,
+matchanteckningar, bokmärken och inställningar. Originaldemos och
+exporterade filer lämnas kvar. Vanlig filradering används. Kontrollera
+mappen om appen varnar om låsta eller okända filer. Appen startar om
+vyn på engelska. Inga analyser laddas upp automatiskt.
+
+FACEIT • 0.13.0
+Matchhistorik visar importerade demofiler med igenkännbart FACEIT-namn.
+Datumet visar när du importerade filen. Sök på karta, ID eller anteckning.
+Matchanteckningar sparas lokalt och skyddar matchen mot automatisk rensning.
+Undvik känsliga uppgifter. Manuell radering tar även bort anteckningen.
+
+Spelarsökning filtrerar lokala demos på namn eller exakt SteamID64.
+Under Inställningar → Bibliotek anger du ditt eget SteamID64 (17 siffror)
+för Min profil. Töm fältet och spara för att ta bort ID:t.
+Statistiken är uppskattad per demo. Vinst beräknas från slutsidan och
+poängen. KAST kräver detaljerade repriser.
+
+Importkö tar upp till tio länkar eller match-ID:n, en per rad. Öppna
+själv varje matchrum och följ stegen nedan. Stanna kvar i importkön.
+Använd endast demos du har rätt att använda för personligt bruk.
+DemoCue är fristående från FACEIT och har inget officiellt godkännande.
+
+FACEIT DEMO FINDER
+1. Välj FACEIT. Klistra in en CS2-matchlänk eller ett match-ID och
+   tryck Hitta demo. Du behöver ingen API-nyckel.
+2. Finns matchen redan i biblioteket kan du öppna den. Annars bevakar
+   DemoCue mappen som visas. Byt mapp under Inställningar om det behövs.
+3. Klicka på Öppna matchrum. På FACEIT väljer du själv Watch Demo om
+   alternativet finns och du har rätt att ladda ner demon. Behåll
+   originalnamnet och spara i mappen som visas i DemoCue.
+4. Låt DemoCues FACEIT-flik vara öppen. En träff med stabil filstorlek
+   och ändringstid importeras automatiskt. Vid flera träffar väljer du
+   fil själv. Sluta bevaka eller byt vy för att avsluta bevakningen.
+
+En lokal fil matchas på namnet, inte innehållet. Om den fått ett annat
+namn kan du använda Lägg till demo. Vänta tills nedladdningen är helt
+klar om importen misslyckas och försök sedan igen. Originalet lämnas kvar.
+DemoCue är fristående och använder ingen scraping, inloggning eller
+automatisk hämtning från FACEIT.
+
+INSTÄLLNINGAR • 0.11.0
+Öppna Inställningar bredvid språkvalet. Spara inställningar tillämpar
+valen på den här datorn. Avbryt lämnar tidigare inställningar kvar.
+
+Bibliotek
+Välj Bläddra eller skriv hela sökvägen till en lokal mapp. Tomt fält
+använder Hämtade filer. Endast filer direkt i mappen visas. Listan
+uppdateras var 15:e sekund när biblioteket visas. Import sker manuellt.
+
+Automatisk rensning är avstängd från början. Vid programstart kan
+DemoCue radera lokala analyser och ljud som importerades för mer än
+7, 14, 30, 60, 90, 180 eller 365 dagar sedan. Tiden räknas från första
+importen, inte senaste visningen. Antalet i inställningarna är en
+uppskattning för idag. Rensningen går inte att ångra. Favoriter och
+matcher med bokmärken undantas. Originaldemon raderas aldrig.
+
+Kortkommandon
+Klicka på ett tangentval och tryck på en tangent. Delete tar bort valet.
+Mellanslag spelar eller pausar, vänster och höger pil flyttar 5 sekunder.
+När replayen är öppen styr dessa tangenter replayen. Annars styr de
+röstspåret. V går till nästa röst och N till nästa händelse. I och O
+markerar klippstart och klippslut. F växlar helskärm. I fri kamera har
+WASD och Q/E företräde. Kortkommandon är avstängda i textfält.
+
+Videoexport
+Välj standard för upplösning, bildfrekvens och orientering. Du kan ändra
+valen för en enskild export direkt i Clip Creator.
+
+Funktioner
+Dölj eller visa Matchanalys, 3D Replay, CS2 Replay, Clip Creator,
+matchchatt och spelarrapport. Det påverkar inte dina sparade analyser.
+
+CS2 REPLAY • 0.10.0 BETA
+1. Öppna en match med replay i DemoCue. Välj den tid du vill titta på
+   i 2D eller 3D. Öppna samma demo i CS2 på samma dator.
+2. Klicka på CS2 Replay och Välj CS2-fönster. Använd Chrome eller Edge.
+   Välj Fönster och markera Counter-Strike 2. Kontrollera vilket
+   fönster du delar. DemoCue kan inte verifiera vilket program du valt.
+3. Klicka på Kopiera tickkommando om du vill hoppa till vald tick.
+   Klistra in kommandot i konsolen i CS2 medan samma demo spelas.
+   Tickvärdet kommer från DemoCue och uppdateras inte från spelet.
+4. Använd CS2 för ljud, uppspelning och spelarval. Klicka på Sluta
+   dela eller byt till 2D eller 3D för att avsluta fönsterdelningen.
+
+Videon stannar lokalt i webbläsaren. Ingen hostingserver krävs.
+CS2 behöver vara igång. Om bilden är svart eller stannar, prova
+kantlöst fönsterläge och undvik att minimera spelet. Hela skärmar
+och webbläsarflikar avvisas. Den här betan har ingen automatisk
+synkning eller inspelning av spelet. Clip Creator gäller 2D och 3D.
+Testad med en simulerad fönsterström i Chromium på Linux.
+Windows och riktig CS2-bild är ännu inte verifierade.
+
+MATCHANALYS • 0.9.0
+Öppna en match och fäll ut Matchanalys ovanför Replay. Välj spelare
+och CT, T eller båda sidor. Använd Rundor för att hoppa till spelstart
+i en viss runda. Under Jämför kan du välja två spelare.
+
+Översikt visar tid vid liv under spel, positionen där spelaren fick
+en kill eller där spelaren dog. Positionerna är uppskattade från
+rörelsespår och alla våningar visas tillsammans. Färgerna anpassas
+till det aktuella urvalet. Rött visar högst koncentration.
+
+I Matchanalys visar Highlights minst tre kills i en runda, minst två headshots i
+följd bland egna kills i samma runda och vunna 1v2 till 1v5. Visa
+hoppar till strax före händelsen. + Clip Creator lägger till ett klipp
+och väljer spelaren i replayen. Klipp längre än en minut kapas till
+de sista 60 sekunderna. Kontrollera ljudvalet före export.
+
+Endast avslutade rundor med registrerad spelstart och vinnare ingår.
+Tidigare försök med samma rundnummer hoppas över. Kills och skada
+efter avgörandet räknas fram till nästa rundstart. Öppning avser
+första kill mot en motståndare före avgörandet. 2K+ räknar rundor
+med minst två kills. HS % är andelen kills med headshot.
+ADR är genomsnittlig förlorad fiende-HP per spelad runda, utan
+överskjutande skada. KAST är andelen rundor med minst en kill,
+assist, överlevnad eller trade. En trade kräver att en lagkamrat
+eliminerar den som dödade spelaren inom fem sekunder i samma runda.
+Clutches räknas när en ensam kvarvarande spelare får ett 1vX-läge före
+avgörandet i 5v5. Vinst avgörs av rundans vinnare. Saknade spelare,
+bottar och ofullständiga inspelningar kan ge avvikelser.
+
+Läs in exakt samma originaldemo igen för att uppgradera äldre analyser.
+Bokmärken och favoriter behålls. Äldre data använder unika namn och
+visar streck för assist, ADR och KAST i Matchanalys.
+
+CLIP CREATOR 2.0 • 0.8.0
+1. Öppna Replay och välj spelare, kamera och ljudläge. För en rapport
+   med en persons röst väljer du Vald röst. Ljud av ger en tyst video.
+2. Välj Sätt start, spola och välj Sätt slut. Senaste 15 s går också bra.
+   Ett klipp får vara 1–60 sekunder.
+3. Klicka på Lägg till klipp för att köa fler från samma match. En giltig
+   markering följer automatiskt med sist. Rensa markering tar bort den.
+   Klicka på en tid för att hoppa dit, vänsterpil för att flytta klippet
+   tidigare eller × för att ta bort det. Högst sex klipp och totalt
+   tre minuter med slow motion. Kön försvinner när du byter match.
+4. Välj 720p eller 1080p, 30 eller 60 FPS och liggande eller stående video.
+   Spelare visar lagen och HP. Matchstatistik visar vald spelares K/D/A
+   och HS-procent för hela matchen. Killfeed visar händelser i klippet.
+5. Röstmix justerar varje inspelad röst för hela videon. Spelarval,
+   kamerainställningar och ljudläge gäller alla klipp. Headshot 0.5×
+   halverar hastigheten från 0,5 s före till 0,75 s efter varje headshot
+   i klippet. Även röster saktas ned och får lägre tonhöjd. Låt det vara
+   avstängt för rapporter där originalhastigheten är viktig.
+6. Välj Förhandsvisa och tryck Spela. Stäng rutan, välj Exportera MP4
+   och sedan Ladda ner MP4. Allt sker lokalt. Kontrollera namn och ljud
+   före delning. Rösttiderna är ungefärliga.
+
+Använd Chrome eller Edge med WebCodecs och H.264. Behåll fliken öppen.
+Vid problem, prova kortare klipp eller 720p och 30 FPS. Mono med AAC
+eller Opus beroende på webbläsaren. Utan hörbara segment skapas ingen
+ljudkanal. Testad med testtoner och Opus i Chromium på Linux. Windows
+och AAC är inte testade. Windows-programmet är osignerat.
+
+Varje match öppnas med Rörelsespår. Välj Lokal karta för att söka efter
+kartan eller Välj karta för att öppna en fil. Ditt val finns kvar när
+du växlar mellan 2D och 3D i samma match.
+
+KARTFIX • 0.7.3.1
+Alla våningar väljs först. Välj Skär ovanför spelaren för att se in
+under tak. Om delar försvinner, växla tillbaka till Alla våningar.
+
+PHYS visar kartans förenklade kollisionsytor. Osynliga hinder kan synas
+och dekorativa föremål saknas ibland. MODEL visar den visuella modellen.
+DemoCue provar PHYS först och jämför med MODEL vid låg golvträff.
+Golvträff anger hur ofta en provpunkt från inspelade rörelser ligger
+nära en yta i kartfilen. Det är ingen kontroll av väggarnas exakthet.
+Vid mindre än 55 procent med minst 25 provpunkter väljs Rörelsespår.
+Välj Lokal karta själv för att granska resultatet ändå.
+
+LOKALA 3D-KARTOR • 0.7.3 BETA
+Öppna en sparad match och välj 3D Replay. Du behöver inte importera om
+demot för att använda kartor. DemoCue söker först i mappen maps bredvid
+DemoCue.exe och sedan i lokala Steam-bibliotek under
+steamapps\common\Counter-Strike Global Offensive\game\csgo\maps
+
+Om kartan saknas, klicka på Välj karta och välj exempelvis de_mirage.vpk
+för Mirage. Du kan också välja en egen OBJ-fil med triangulerade ytor,
+spelets koordinater och skala samt Z uppåt. Använd bara betrodda filer.
+Manuella val gäller den öppna matchen. Kartor ingår inte i programmet.
+
+• Alla våningar visar hela den inlästa modellen, inklusive tak.
+• Skär ovanför spelaren döljer ytor mer än 98 spelenheter ovanför vald
+  spelares fötter. Utan position används kartans uppskattade mittnivå.
+• Höjdsnitt visar ett intervall från 100 enheter under till 98 över
+  reglagets Z-värde. Flytta reglaget för att undersöka andra plan.
+
+Det här är höjdsnitt. Två nära våningsplan kan synas samtidigt. Vyn
+använder statisk geometri utan originaltexturer. Endast fristående VPK
+stöds. Objekt från andra arkiv kan saknas och en annan version av kartan
+kan ge fel placering. Kontrollera särskilt trappor, dörrar och nivåbyten.
+Om kartan inte kan läsas finns rörelsespåren kvar. 2D-vyn är oförändrad.
+
+3D REPLAY • 0.7.2
+Välj en aktiv spelare och klicka på Närvy. Kameran följer spelaren och
+ställer in en lägre vinkel. Använd mushjulet för att zooma och Återställ
+för att återgå till översikten. Närvyn följer med vid MP4-export.
+
+Stegen följer förflyttad sträcka. Ben och fötter animeras utifrån rörelsens
+riktning. Siffran i kartans nedre vänstra hörn är uppskattad horisontell
+hastighet i spelenheter per sekund. Texten är en uppskattning av rörelsen,
+inte en avläsning av tangenttryckningar. Den ingår inte i videon.
+I luften omfattar både hopp och fall. Öppna exakt samma originalfil igen
+för nya uppgifter om luftläge och landningar i äldre matcher. Bokmärken
+och favoriter behålls. Övriga förbättringar fungerar direkt i 0.7.1-matcher.
+
+3D REPLAY • 0.7.1
+Aktivera Fri kamera. WASD flyttar kameran längs markplanet. Q sänker den
+och E höjer den. Välj långsam, normal eller snabb rörelse. Vänsterdra för
+att rotera och luta. Kameran behåller den parallella projektionen.
+Dubbelklicka på en figur eller ett namn i spelarlistan för att följa spelaren.
+Återställ stänger av fri kamera och följning. Kameran följer inspelade
+positioner med kort utjämning. Figurerna visar uppskattade steg och enkel
+kontaktskugga. Underlaget har mjukare kanter men bygger på rörelsedata.
+
+Importera exakt samma demofil igen för att läsa in hukande positioner i gamla
+matcher. Övriga förbättringar fungerar direkt med sparad 3D-data. Spelare
+visas stående när underlaget om hukning saknas.
+
+3D REPLAY • BETA 0.7.0
+Öppna Replay och välj 3D Replay. Befintliga matcher med 2D-positioner fungerar
+utan ny import. Tidslinje, val av spelare, ljudläge och runda följer med.
+Dra med vänster musknapp för att rotera och luta. Dra med höger musknapp
+eller Skift + vänster för att panorera. Zooma med mushjulet eller + och −.
+Klicka på en figur eller ett namn för att markera en spelare. Följ centrerar
+kameran på spelaren. Återställ tar dig tillbaka till översikten.
+Clip Creator exporterar vald vy. Låt fliken vara öppen under exporten.
+
+Ytorna uppskattas från matchens inspelade rörelser. Hopp och ojämnt fördelade
+mätpunkter kan skapa luckor och falska nivåer. Väggar och exakta rum saknas.
+Figurerna är schematiska och förstorade i översikten. Rörelserna är animerade
+utifrån positioner, kroppsställningar är uppskattade. Platsnamn är ungefärliga.
+3D kräver WebGL 2. Om det saknas kan du använda 2D eller prova en webbläsare
+med maskinvaruacceleration. Three.js r170 ingår lokalt i programmet.
+Testat i Chromium på Linux med SwiftShader. Windows-bygget är osignerat.
+
+NYTT I 0.5.3
+Öppna Replay och välj Utrustning. Under namnet visas det aktiva föremålet
+och de granater som finns kvar. Håll pekaren över en ikon för att se namnet.
+Molnet betyder rök, blixten flash, den röda cirkeln HE, lågan brandgranat
+eller molotov och den lila pulsen lockgranat. En tvåa betyder två flashar.
+Visningen följer uppspelningen och valet sparas. Streck betyder att aktuell
+uppgift saknas. Korta byten mellan mätpunkterna kan saknas.
+För äldre importer, välj exakt samma fil igen. Favoriter och bokmärken behålls.
+
+KILLFEED I 0.5.4
+Varje eliminering visas i åtta sekunders replaytid, som längst till nästa runda.
+Upp till fem visas samtidigt. Paus stoppar även visningstiden. Blått visar CT,
+orange visar T. Röda symboler med texten Headshot markerar huvudträffar.
+Klicka på Headshots för att filtrera händelselistan och tidslinjen. Killfeeden visar fortfarande alla typer av elimineringar.
+Klicka igen för alla händelser. Nästa headshot hoppar framåt i matchen.
+Klicka på en röd eller vit markering under rundnumren för att hoppa dit.
+Avmarkera Killfeed om den skymmer kartan. Valet sparas.
+
+0.5.0 har redan headshots. Importera samma originalfil igen för vapennamn,
+exakta lagfärger och symbolerna ▥ Wallbang, ◎ No scope och ☀ Flash assist
+när de finns i demon. Händelselistan visar även symbolernas betydelse.
+
+NYTT I 0.5.0
+DemoCue läser lokala CS2-demos oavsett plattform. Innehållet avgör vilka
+funktioner som är tillgängliga. Vi har testat samma Mirage-demo i fyra format.
+Premier, Competitive och proffsmatcher har inte verifierats var för sig.
+Utan läsbara röster kan du fortfarande granska inspelade rörelser och statistik.
+Spelarrapporten fungerar som lokalt utkast för bland annat FACEIT.
+
+För äldre matcher behöver du välja exakt samma fil igen för att lägga till
+händelser, ställning och ekonomi. Favoriter och bokmärken följer med.
+I 2D Replay visas ställningen vid rundstart. Välj Alla händelser för att hoppa
+till en eliminering, plantering, desarmering eller explosion. HS betyder
+huvudträff. Nästa händelse går framåt från aktuell tid.
+Pengar / utrustningsvärde ersätter HP med två belopp per aktiv spelare.
+Värdena samplas ungefär två gånger per sekund. Ett streck betyder att
+uppgift saknas. Ofullständiga inspelningar kan sakna händelser.
+
+
+Packa upp i en egen mapp och kör DemoCue.exe som vanlig användare.
+Windows-programmet är osignerat. Låt konsolfönstret vara öppet. Om fliken
+inte öppnas automatiskt kan du kopiera adressen från konsolen till Edge
+eller Chrome. Stäng konsolen för att avsluta. Använd en instans åt gången.
+Programmet startar på engelska. Välj Svenska uppe till höger för att byta språk.
+
+BIBLIOTEK
+Välj eller dra in en pålitlig CS2-demo (.dem, .dem.zst, .dem.bz2 eller .dem.gz). På startsidan
+visas också demofiler direkt i Windows-mappen Hämtade filer. Listan uppdateras
+var 15:e sekund när startsidan är synlig. Tryck Importera för att läsa en fil.
+En ofullständig nedladdning kan ge fel. Vänta då tills den är klar.
+
+Sök med namn, SteamID64, karta eller filnamn. Klicka på stjärnan för att spara
+en favorit. Listan visar antalet bokmärken. Datumet är importtid. Kartbilderna
+är stiliserade illustrationer, inte översikter av spelbara ytor.
+
+Matchstatistik visar ställningen för CT och T vid sista registrerade speltillfälle.
+I avbrutna inspelningar kan slutresultatet saknas. Klicka på ett namn för solo.
+K, D och A avser elimineringar, dödsfall och assist. ADR beräknas på registrerad
+skada delad med matchens antal avslutade rundor. HS % bygger på registrerade
+headshot-kills och antalet kills. Återanslutningar, omstarter, delvis spelade
+rundor och saknade händelser kan påverka statistiken.
+
+LJUD OCH RAPPORT
+Välj spelare och klicka på Spela eller ett avsnitt. Tidslinjen visar talspåret.
+Klicka för att hoppa. Dra för att välja ljud, upprepa eller spara WAV.
+Reglaget under vågformen söker i hela spåret även vid zoom.
+Mellanslag spelar eller pausar, vänster och höger pil hoppar fem sekunder.
+WAV är mono 24 kHz, 16 bitar vid ursprunglig hastighet och volym.
+OGG sparar hela talspåret. Längre pauser har tagits bort i båda formaten.
+Matchtider och rundor är ungefärliga. Kontrollera alltid sammanhanget i demon.
+Kopiera CS2-kommandot till konsolen före playdemo om du vill följa en spelare
+i spelet. Du behöver då själv behålla och packa upp originalfilen.
+Kontrollera valda citat och utkast. Kopiera utkast och videolänk innan du
+byter demo, språk eller stänger fliken. Inget skickas till FACEIT.
+
+LOKALA DATA
+Biblioteket sparas i %LOCALAPPDATA%\PenguinDemoStudio\matches
+(reservplats %APPDATA%\PenguinDemoStudio\matches).
+Programmet sparar analys, chatt, namn, SteamID, ljud, favoriter och bokmärken
+i vanliga filer. Dela bara den ursprungliga programzippen med kompisar.
+Osparade rapportutkast och markeringar finns bara i fliken.
+Originaldemon kopieras inte. Identiska filer får en gemensam post.
+Olika komprimeringar av samma match kan ge separata poster.
+Klicka × på en matchrad och bekräfta för att radera den lokala analysen
+inklusive ljud och bokmärken. Original och egna exporter påverkas inte.
+Version 0.2 hade inget beständigt bibliotek. Importera äldre filer på nytt.
+
+GRÄNSER
+Högst 2 GiB in och 4 GiB uppackat. Stora matcher kan kräva mycket minne.
+Alla versioner av CS2, röstformat och chattmeddelanden kan inte garanteras.
+Testad på Linux med offentlig Mirage-demo och syntetiska röstpaket.
+Windows-bygget har korskompilerats och inte körts på Windows här.
+
+KÄLLKOD
+I src med Go 1.26.5 för Windows x64
+go test -buildvcs=false ./...
+go build -buildvcs=false -ldflags="-s -w" -o DemoCue.exe .
+För importtest kan du sätta DEMO till en lokal .dem-fil.
+Ikonresursen inkluderas. För att återskapa den med rsrc v0.10.2
+rsrc -arch amd64 -ico democue.ico -o icon_windows_amd64.syso
+
+2D REPLAY
+Öppna en match och klicka på 2D Replay ovanför Matchstatistik.
+Inlägg från versioner före 0.4 saknar positioner. Välj exakt samma originalfil igen
+för att komplettera matchen och behålla dess favoriter och bokmärken.
+En ny fil med annan komprimering får ett eget inlägg.
+
+Välj runda eller klicka i tidslinjen. Blå och orange avsnitt visar vinnande
+sida för en runda när resultatet finns i demon. Runda väljer normalt första
+bilden efter frystiden. Reglaget täcker även registrerad frystid.
+Prickarna visar spelarna och pilarna deras blickriktning. Klicka på en punkt
+eller ett namn för att markera spelaren. Streck i stället för HP betyder att
+spelaren saknar en aktiv position vid just den tiden.
+
+Programmet sparar positioner var åttonde servertick. Rörelser interpoleras
+mellan mätpunkterna. Kartan är en sammanställning av rörelsespår, inte
+en exakt planritning. Alla våningar visas ihop. Platsnamn är uppskattningar
+från demodata. Uppvärmning, botar och vissa ofullständiga inspelningar saknas.
+
+Välj Vald röst eller klicka på Nästa röst för att lyssna på markerad spelare.
+Små turkosa markeringar under rundorna visar var tal börjar. Nästa röst
+börjar om från första avsnittet efter det sista. Visa i replay i ljudpanelen
+hoppar från aktuell punkt på talspåret till motsvarande matchtid. Ljudet kan
+avvika när det finns korta pauser eller paketförluster. Kontrollera alltid
+originaldemon vid rapportering. Tick i rapport infogar en referens i utkastet
+för vald spelare. Ingenting skickas automatiskt.
+
+NYTT I 0.4.1
+Matcher med 2D Replay från 0.4.0 kan öppnas direkt.
+Zooma med mushjulet eller knapparna + och −. Dra kartan för att panorera.
+Aktivera följkameran och välj en spelare. Panorering stänger av följkameran.
+Använd helskärmsknappen för större vy och Esc för att lämna helskärm.
+Välj ljud för en spelare, CT, T, alla eller ingen. Mikrofoner visar inspelat
+tal även för spelare utanför ditt ljudval. CT och T följer sidbyten.
+Dubbla starter under frystiden slås ihop. P1, P2 osv. markerar tidigare
+spelade försök vid omstart så att du kan gå tillbaka och lyssna på dem.
+
+Språk, zoom, följkamera, hastighet, ljudval, spår, platsnamn och volym per
+SteamID sparas i preferences.json i mappen ovanför matches. Volymerna
+finns kvar även när en match tas bort. Stäng programmet och ta bort enbart
+preferences.json för att återställa inställningarna.

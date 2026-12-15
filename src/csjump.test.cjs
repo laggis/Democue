@@ -1,0 +1,8 @@
+const assert=require('node:assert/strict')
+const js=require('node:fs').readFileSync(__dirname+'/replay.js','utf8')
+const cmd=new Function(js.slice(js.indexOf('function csCommand'),js.indexOf('function csButtons'))+';return csCommand')()
+assert.equal(cmd(1337,64,0),'demo_gototick 1337')
+assert.equal(cmd(1337,64,5),'demo_gototick 1017')
+assert.equal(cmd(100,64,5),'demo_gototick 0')
+assert.equal(cmd(1337,128,5),'demo_gototick 697')
+for(const x of [null,NaN,-1,'1337',Infinity]) assert.equal(cmd(x,64,5),'')
