@@ -50,3 +50,41 @@ assert.deepEqual(findTerms('I will kill you in real life',phrases),['threat'])
 assert.deepEqual(findTerms('I will kill you on mid',phrases),[])
 assert.deepEqual(findTerms('köttbullesås goodbye game',phrases),[])
 assert.deepEqual(findTerms('you’re trash!',phrases),['insult'])
+const [context28,samples28]=new Function(code.split('const speechUI=')[0]+';return [quickContext,speechSamples]')()
+const h={round:3,tick:640,offset:8,finish:9}
+const near={round:3,tick:512,offset:7,finish:8}
+const after={round:3,tick:960,offset:9,finish:10}
+const distant={round:3,tick:32,offset:6,finish:7}
+const other={round:4,tick:975,offset:10,finish:11}
+const set28=[distant,near,h,after,other]
+assert.deepEqual(context28(set28,h,64,5),[near,h,after])
+assert.deepEqual(context28(set28,h,64,3),[near,h])
+assert.deepEqual(context28([h,{...after,dismissed:true}],h,64,5),[h])
+assert.deepEqual(context28([h,{...after,tick:10}],h,64,5),[h])
+assert.equal(samples28(new Float32Array(4000),0,4000),null)
+assert.equal(samples28([.9,.0001],1,1)[0],3)
+assert.equal(samples28([1,0],1,1),null)
+console.log('Quick report context, round boundaries, silence and quiet speech passed')
+
+const selectVoices=new Function(code.split('const speechUI=')[0]+';return voiceScope')()
+const roster=[{ID:'1',Side:3},{ID:'2',Side:2},{ID:'3',Side:0},{ID:'4',Side:3}]
+for(const [key,expected] of Object.entries({ct:['1','4'],t:['2'],all:['1','2','3','4'],'3':['3'],'':[]})){
+ assert.deepEqual(selectVoices(roster,key).map(p=>p.ID),expected)
+}
+
+const [teamsFor,missingFor]=new Function(code.split('const speechUI=')[0]+';return [voiceTeams,voiceMissing]')()
+const voiceFixture={Players:roster,Replay:{IDs:['1','2','4'],Rounds:[{Num:1,Start:1,Live:2,End:10}],
+ Frames:[[2,0,0,0,0,2,100,0,1,0,0,0,3,100,0],[20,0,0,0,0,3,100,0]]}}
+const initial=teamsFor(voiceFixture)
+assert.equal(initial.starting,true)
+assert.equal(initial.sides.get('1'),2)
+assert.equal(initial.sides.get('4'),2)
+assert.equal(teamsFor({Players:roster}).starting,false)
+const idsFor=(key,skip)=>selectVoices(roster,key,initial.sides,'1',new Set(['1','2','3']),skip).map(p=>p.ID)
+assert.deepEqual(idsFor('mine',true),['4'])
+assert.deepEqual(idsFor('other',false),['2'])
+assert.deepEqual(idsFor('custom',true),['2','3'])
+const parts43={Marks:[{Round:1},{Round:2},{Round:2},{Round:3}]}
+assert.deepEqual(missingFor(parts43,null,r=>r===2),[1,2])
+assert.deepEqual(missingFor(parts43,{covered:new Set([1,2])},r=>r>=2),[3])
+assert.deepEqual(missingFor(parts43,{partial:true},()=>true),[])

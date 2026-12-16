@@ -160,3 +160,13 @@ func serveSpeech(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(parseSpeech(output, float64(len(buf))/32000))
 }
+
+// Presence only. The worker still verifies the full manifest before recognition.
+func speechAsset(name string) bool {
+	app, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	info, err := os.Stat(filepath.Join(filepath.Dir(app), "speech", name))
+	return err == nil && info.Mode().IsRegular() && info.Size() > 0
+}

@@ -1,12 +1,14 @@
-DemoCue 0.27.0 Public Beta | GPL-3.0-only | No warranty
+DemoCue 0.50.0 Public Beta | GPL-3.0-only | No warranty
 See LICENSE, LICENSES.txt and PRIVACY.md.
 
 Extract the whole ZIP. Run DemoCue.exe and open http://localhost:47831/
 Close the console to quit. Core supports listening to recorded voice.
 Full adds transcription and voice scanning. Keep speech next to the EXE.
+Select Help to get started or preview local diagnostics.
 See docs/README-EN.txt for features and version history.
 
 Packa upp hela ZIP-filen. Starta DemoCue.exe och öppna http://localhost:47831/
 Stäng konsolfönstret för att avsluta. Core kan spela upp inspelade röster.
 Full har även transkribering och röstsökning. Behåll speech bredvid EXE-filen.
+Välj Hjälp för att komma igång eller granska felsökningsfilen.
 Se docs/LAS-MIG.txt för funktioner och versionshistorik.

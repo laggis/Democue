@@ -15,7 +15,7 @@ func TestStudioHistory(t *testing.T) {
 	k := strings.Repeat("a", 64)
 	p := &Player{ID: "10", Name: "Test"}
 	p.buf.WriteString("example")
-	m := &Match{Key: k, Replay: &Replay{}, Map: "de_mirage", CT: 13, T: 8, Players: map[string]*Player{"10": p}}
+	m := &Match{Key: k, Replay: &Replay{Version: 6}, Map: "de_mirage", CT: 13, T: 8, Players: map[string]*Player{"10": p}}
 	if err := cache(m, "one.dem"); err != nil {
 		t.Fatal(err)
 	}
@@ -29,12 +29,12 @@ func TestStudioHistory(t *testing.T) {
 	}
 	request("pin")
 	request("star")
-	m.Replay = &Replay{Version: 1, Events: []Incident{{Tick: 77, Kind: "plant"}}}
+	m.Replay = &Replay{Version: replayVersion, Actions: []UtilityAction{{Tick: 70, Kind: "throw", Type: "flash", ID: "10"}}, Events: []Incident{{Tick: 77, Kind: "plant"}}}
 	if err := cache(m, "copy.dem"); err != nil {
 		t.Fatal(err)
 	}
 	got := request("open").(Match)
-	if got.Replay == nil || got.Replay.Version != 1 || len(got.Replay.Events) != 1 {
+	if got.Replay == nil || got.Replay.Version != replayVersion || len(got.Replay.Actions) != 1 || len(got.Replay.Events) != 1 {
 		t.Fatal("upgrade")
 	}
 	if !got.Star || got.Pins["10"][0] != 1.25 || got.File != "one.dem" || got.CT != 13 {
@@ -69,5 +69,47 @@ func TestArchiveNames(t *testing.T) {
 		if supported(n) {
 			t.Fatal(n)
 		}
+	}
+}
+
+func TestLocalView(t *testing.T) {
+	old := root
+	root = t.TempDir()
+	defer func() { root = old }()
+	k := strings.Repeat("b", 64)
+	m := &Match{Key: k, Map: "de_mirage", Players: map[string]*Player{"10": {ID: "10", Name: "Test"}}}
+	if err := cache(m, "one.dem"); err != nil {
+		t.Fatal(err)
+	}
+	post := func(action, extra, body string) error {
+		req := httptest.NewRequest("POST", "/?key="+k+extra, strings.NewReader(body))
+		_, err := handle(action, httptest.NewRecorder(), req)
+		return err
+	}
+	if err := post("open", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if f, _ := item(k); f.Opened != 0 {
+		t.Fatal("background open counted as visit")
+	}
+	body := `{"Page":"analytics","Player":"10","Tab":6,"Side":2,"Layer":"time","Utility":"flash","Event":"throw","UtilityRound":3}`
+	if err := post("view", "&visit=1", body); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := item(k)
+	if f.Opened == 0 || f.View == nil || f.View.UtilityRound != 3 {
+		t.Fatal("lost visit")
+	}
+	if err := post("view", "", strings.Replace(body, "flash", "bad", 1)); err == nil {
+		t.Fatal("accepted invalid filter")
+	}
+	if err := post("star", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := post("view", "", body); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := item(k); g.Opened != f.Opened || !g.Star || g.View.Player != "10" {
+		t.Fatal("state not preserved")
 	}
 }

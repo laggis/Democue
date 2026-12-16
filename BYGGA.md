@@ -44,12 +44,12 @@ git diff --cached --stat
 Kontrollera att .github/workflows/build.yml finns med och att inga privata filer, inspelningar, nycklar eller byggresultat ingår. Ersätt DITT-KONTO med ditt GitHub-namn.
 
 ```powershell
-git commit -m "Prepare DemoCue 0.27.0 for Windows"
+git commit -m "Prepare DemoCue 0.50.0 for Windows"
 git remote add origin https://github.com/DITT-KONTO/DemoCue.git
 git push -u origin main
 ```
 
-Kontrollera Windows-bygget under Actions. Testa Full på en ren Windows-dator med en egen demo, röstsökning och MP4-export. När du är redo kan du göra repot publikt och bifoga båda Windows-paketen och motsvarande källkods-ZIP under Releases med taggen v0.27.0. GitHubs automatiska källkodsarkiv kräver att användaren bygger programmet själv.
+Kontrollera Windows-bygget under Actions. Testa Full på en ren Windows-dator med en egen demo, röstsökning och MP4-export. När du är redo kan du göra repot publikt och bifoga båda Windows-paketen och motsvarande källkods-ZIP under Releases med taggen v0.50.0. GitHubs automatiska källkodsarkiv kräver att användaren bygger programmet själv.
 
 Markera utgåvan som en förhandsversion. Använd samma kodversion för båda programmen och källkoden. Om du ändrar något behöver du bygga om paketen och skapa nya kontrollsummor. Publicera aldrig mappen med privata appdata.
 
@@ -58,5 +58,5 @@ Markera utgåvan som en förhandsversion. Använd samma kodversion för båda pr
 Kör kommandot i mappen med ZIP-filen och jämför resultatet med SHA256SUMS för samma utgåva.
 
 ```powershell
-Get-FileHash .\DemoCue-v0.27.0-Windows-x64-Full.zip -Algorithm SHA256
+Get-FileHash .\DemoCue-v0.50.0-Windows-x64-Full.zip -Algorithm SHA256
 ```

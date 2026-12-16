@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.syso binary
+*.ico binary
+*.png binary
+speech/LICENSE-*.txt -text
+src/three.module.min.js linguist-vendored
+src/s2.mjs linguist-vendored
+src/vendor/** -text linguist-vendored
+third_party/** -text linguist-vendored

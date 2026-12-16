@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"debug/pe"
 	"fmt"
 	"io"
 	"os"
@@ -14,17 +15,46 @@ func compileWorker(stage string) string {
 	build := filepath.Join(stage, "cm")
 	run := func(args ...string) {
 		c := exec.Command("cmake", args...)
+		// Do not inherit a generator platform from a different CMake project.
+		for _, entry := range os.Environ() {
+			key, _, _ := strings.Cut(entry, "=")
+			switch strings.ToUpper(key) {
+			case "CMAKE_GENERATOR", "CMAKE_GENERATOR_PLATFORM", "CMAKE_GENERATOR_INSTANCE", "CMAKE_GENERATOR_TOOLSET":
+				continue
+			}
+			c.Env = append(c.Env, entry)
+		}
 		c.Stdout = os.Stdout
 		c.Stderr = os.Stderr
 		check(c.Run())
 	}
-	run("-S", "third_party/whisper.cpp", "-B", build, "-A", "x64", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW", "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded", "-DBUILD_SHARED_LIBS=OFF", "-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF", "-DWHISPER_BUILD_TESTS=OFF", "-DWHISPER_BUILD_EXAMPLES=ON", "-DWHISPER_BUILD_SERVER=OFF")
-	run("--build", build, "--config", "Release", "--target", "whisper-cli", "--parallel", "4")
-	worker := filepath.Join(build, "bin", "Release", "whisper-cli.exe")
-	if _, err := os.Stat(worker); os.IsNotExist(err) {
-		worker = filepath.Join(build, "bin", "whisper-cli.exe")
+	if !strings.EqualFold(os.Getenv("VSCMD_ARG_TGT_ARCH"), "x64") {
+		panic("Run build-from-source.cmd to initialize the x64 MSVC environment.")
 	}
+	for _, tool := range []string{"cl.exe", "nmake.exe", "rc.exe", "cmake.exe"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			panic("Missing " + tool + ". Run build-from-source.cmd with MSVC, Windows SDK and CMake installed.")
+		}
+	}
+	run(configureArgs(build)...)
+	run("--build", build, "--target", "whisper-cli")
+	worker := filepath.Join(build, "bin", "whisper-cli.exe")
+	check(checkAMD64(worker))
 	return worker
+}
+func configureArgs(build string) []string {
+	return []string{"-S", "third_party/whisper.cpp", "-B", build, "-G", "NMake Makefiles", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW", "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded", "-DBUILD_SHARED_LIBS=OFF", "-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF", "-DWHISPER_BUILD_TESTS=OFF", "-DWHISPER_BUILD_EXAMPLES=ON", "-DWHISPER_BUILD_SERVER=OFF"}
+}
+func checkAMD64(path string) error {
+	binary, err := pe.Open(path)
+	if err != nil {
+		return err
+	}
+	defer binary.Close()
+	if binary.Machine != pe.IMAGE_FILE_MACHINE_AMD64 {
+		return fmt.Errorf("Expected x64 whisper-cli.exe, got PE machine %#x", binary.Machine)
+	}
+	return nil
 }
 func digest(path string) string {
 	f := open(path)

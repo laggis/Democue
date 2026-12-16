@@ -16,6 +16,9 @@ import (
 )
 
 type Info struct {
+	RawBytes       int64
+	Source         string
+	Duration       float64
 	Key, File, Map string
 	Imported       int64
 	Names          []string
@@ -23,23 +26,73 @@ type Info struct {
 	SourceBytes    int64
 	Size           int64
 }
+
+// View state is kept with the match and removed with it. Background reads never update it.
+type MatchView struct {
+	Intel, Event, Utility     string
+	IntelRound, UtilityRound  int
+	Page                      string
+	Player, Analyst, Opponent string
+	Tab, Side, Range          int
+	Layer                     string
+	SameMap                   bool
+}
+
+func (v MatchView) valid() bool {
+	switch v.Page {
+	case "overview", "review", "analytics", "highlights", "replay", "stats":
+	default:
+		return false
+	}
+	for _, id := range []string{v.Player, v.Analyst, v.Opponent} {
+		if id != "" && !playerID.MatchString(id) {
+			return false
+		}
+	}
+	switch v.Intel {
+	case "", "all", "trade", "reply", "clutch", "pistol", "eco", "force", "partial", "full", "unknown", "1v1", "1v2", "1v3", "1v4", "1v5":
+	default:
+		return false
+	}
+	switch v.Event {
+	case "", "throw", "blind", "damage", "left", "enemy", "team", "self":
+	default:
+		return false
+	}
+	switch v.Utility {
+	case "", "smoke", "flash", "he", "fire", "decoy", "unknown":
+	default:
+		return false
+	}
+	return v.IntelRound >= 0 && v.UtilityRound >= 0 && v.Tab >= 0 && v.Tab <= 7 && (v.Side == 0 || v.Side == 2 || v.Side == 3) && (v.Range == 0 || v.Range == 5 || v.Range == 10 || v.Range == 20) && (v.Layer == "time" || v.Layer == "k" || v.Layer == "d")
+}
+
 type State struct {
-	Note string `json:",omitempty"`
-	Star bool
-	Pins map[string][]float64
+	Cameras []CameraView `json:",omitempty"`
+	Organization
+	ResumeTick    int
+	ResumeSeconds float64
+	View          *MatchView `json:",omitempty"`
+	Opened        int64      `json:",omitempty"`
+	Note          string     `json:",omitempty"`
+	Star          bool
+	Pins          map[string][]float64
 }
 type Item struct {
 	Info
 	State
 }
 type Download struct {
-	Name       string
-	Size, Date int64
+	Source, Directory string
+	Name              string
+	Size, Date        int64
 }
 type Index struct {
-	Items     []Item
-	Downloads []Download
-	Folder    bool
+	Sources     map[string]string
+	Items       []Item
+	Downloads   []Download
+	Unavailable []string
+	Folder      bool
 }
 
 var root string
@@ -72,6 +125,9 @@ func write(path string, obj any) error {
 	if e != nil {
 		return e
 	}
+	return writeBytes(path, b)
+}
+func writeBytes(path string, b []byte) error {
 	f, e := os.CreateTemp(filepath.Dir(path), ".saving-")
 	if e != nil {
 		return e
@@ -107,9 +163,9 @@ func storeMatch(m *Match, name string, size int64) error {
 		m.File = it.File
 		m.State = it.State
 		if m.Replay != nil {
-			meta := filepath.Join(dir, "match.json")
+			meta := analysisPath(dir)
 			var old Match
-			if err := read(meta, &old); err != nil {
+			if err := readAnalysis(dir, &old); err != nil {
 				return err
 			}
 			if old.Replay == nil || old.Replay.Version < m.Replay.Version {
@@ -123,7 +179,7 @@ func storeMatch(m *Match, name string, size int64) error {
 						old.Players[id] = pl
 					}
 				}
-				if err = write(meta, &old); err != nil {
+				if it.RawBytes, err = replaceAnalysis(meta, &old); err != nil {
 					return err
 				}
 				if after, e := os.Stat(meta); e == nil {
@@ -150,16 +206,18 @@ func storeMatch(m *Match, name string, size int64) error {
 			info.Size += int64(p.buf.Len())
 		}
 	}
-	meta := filepath.Join(tmp, "match.json")
+
 	// The entire staging directory is committed by rename. Serialize once for disk and HTTP.
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return err
 	}
-	if e = os.WriteFile(meta, raw, 0600); e != nil {
+	stored, e := saveAnalysis(tmp, raw)
+	if e != nil {
 		return e
 	}
-	info.Size += int64(len(raw))
+	info.Size += stored
+	info.RawBytes = int64(len(raw))
 	if size > 0 {
 		m.encoded = raw
 	}
@@ -172,26 +230,45 @@ func supported(n string) bool {
 	l := strings.ToLower(n)
 	return filepath.IsLocal(n) && filepath.Base(n) == n && !strings.ContainsAny(n, "/\\:") && (strings.HasSuffix(l, ".dem") || strings.HasSuffix(l, ".dem.zst") || strings.HasSuffix(l, ".dem.bz2") || strings.HasSuffix(l, ".dem.gz"))
 }
-func downloads() ([]Download, bool) {
-	dir := scanPath()
-	entries, e := os.ReadDir(dir)
-	if e != nil {
-		return nil, false
+func sourceID(path string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(path))) }
+func selectedFolder(source string) (string, error) {
+	paths := custom().paths()
+	if source == "" && len(paths) == 1 {
+		return paths[0], nil
 	}
-	var out []Download
-	for _, f := range entries {
-		if !supported(f.Name()) || !f.Type().IsRegular() {
+	for _, path := range paths {
+		if sourceID(path) == source {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("Demo folder changed. Refresh and retry.")
+}
+func (idx *Index) scanFolders() {
+	for _, dir := range custom().paths() {
+		entries, e := os.ReadDir(dir)
+		if e != nil {
+			idx.Unavailable = append(idx.Unavailable, dir)
 			continue
 		}
-		if s, e := f.Info(); e == nil && s.Size() > 0 {
-			out = append(out, Download{f.Name(), s.Size(), s.ModTime().UnixMilli()})
+		idx.Folder = true
+		id := sourceID(dir)
+		for _, f := range entries {
+			if !supported(f.Name()) || !f.Type().IsRegular() {
+				continue
+			}
+			if s, e := f.Info(); e == nil && s.Mode().IsRegular() && s.Size() > 0 {
+				idx.Downloads = append(idx.Downloads, Download{Source: id, Directory: dir, Name: f.Name(), Size: s.Size(), Date: s.ModTime().UnixMilli()})
+			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Date > out[j].Date })
-	return out, true
+	sort.SliceStable(idx.Downloads, func(i, j int) bool { return idx.Downloads[i].Date > idx.Downloads[j].Date })
 }
-func index() (Index, error) {
+func index(scan bool) (Index, error) {
 	var idx Index
+	idx.Sources = map[string]string{}
+	for _, p := range custom().paths() {
+		idx.Sources[sourceID(p)] = p
+	}
 	files, e := os.ReadDir(root)
 	if e != nil {
 		return idx, e
@@ -204,7 +281,9 @@ func index() (Index, error) {
 		}
 	}
 	sort.Slice(idx.Items, func(i, j int) bool { return idx.Items[i].Imported > idx.Items[j].Imported })
-	idx.Downloads, idx.Folder = downloads()
+	if scan {
+		idx.scanFolders()
+	}
 	return idx, nil
 }
 
@@ -220,7 +299,7 @@ func reusableMatch(key string) *Match {
 	}
 	var m Match
 	dir := filepath.Join(root, key)
-	if read(filepath.Join(dir, "match.json"), &m) != nil || m.Key != key || m.Replay == nil || m.Replay.Version != replayVersion || len(m.Replay.Frames) == 0 || len(m.Players) == 0 {
+	if readAnalysis(dir, &m) != nil || m.Key != key || m.Replay == nil || m.Replay.Version != replayVersion || len(m.Replay.Frames) == 0 || len(m.Players) == 0 {
 		return nil
 	}
 	for id, p := range m.Players {
@@ -270,7 +349,7 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 	case "settings":
 		return updateSettings(w, r)
 	case "index":
-		return index()
+		return index(q.Get("scan") == "1")
 	case "parse", "download", "reuse":
 		j, _ := r.Context().Value(jobKey{}).(*importJob)
 		if j == nil {
@@ -281,12 +360,18 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 			return nil, fmt.Errorf("size-limit")
 		}
 		var watched *os.File
+		var source string
 		var input io.Reader = http.MaxBytesReader(w, r.Body, 2<<30)
 		if !supported(name) {
 			return nil, fmt.Errorf("Select .dem, .dem.zst, .dem.bz2 or .dem.gz")
 		}
 		if action == "download" {
-			dir, e := os.OpenRoot(scanPath())
+			path, e := selectedFolder(q.Get("source"))
+			if e != nil {
+				return nil, e
+			}
+			source = sourceID(path)
+			dir, e := os.OpenRoot(path)
 			if e != nil {
 				return nil, e
 			}
@@ -321,6 +406,9 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 			}
 			if cached != nil {
 				if err := j.commit(r.Context()); err != nil {
+					return nil, err
+				}
+				if err := updateMetadata(cached, source); err != nil {
 					return nil, err
 				}
 				w.Header().Set("X-DemoCue-Reused", "1")
@@ -359,6 +447,9 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 		if e = storeMatch(m, name, size); e != nil {
 			return nil, e
 		}
+		if e = updateMetadata(m, source); e != nil {
+			return nil, e
+		}
 		if action == "download" && q.Get("brief") == "1" {
 			return item(m.Key)
 		}
@@ -373,13 +464,51 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	dir := filepath.Join(root, key)
 	switch action {
+	case "compact":
+		if r.Method != "POST" || q.Get("verify") != "1" {
+			return nil, fmt.Errorf("Confirmation required")
+		}
+		return compactMatch(dir, it)
 	case "open":
+		if q.Get("fast") == "1" && it.Duration > 0 {
+			return nil, streamAnalysis(w, dir, it)
+		}
 		var m Match
-		if e = read(filepath.Join(dir, "match.json"), &m); e != nil {
+		if e = readAnalysis(dir, &m); e != nil {
 			return nil, e
 		}
 		m.State = it.State
+		if it.Duration == 0 {
+			_ = updateMetadata(&m, "")
+		}
 		return m, nil
+	case "organize":
+		if e = organize(w, r, &it); e != nil {
+			return nil, e
+		}
+	case "camera":
+		if e = changeCamera(w, r, &it); e != nil {
+			return nil, e
+		}
+	case "position":
+		var pos struct {
+			Tick    int
+			Seconds float64
+		}
+		if e = json.NewDecoder(http.MaxBytesReader(w, r.Body, 256)).Decode(&pos); e != nil || pos.Tick < 0 || pos.Tick > 1<<31-1 || pos.Seconds < 0 || pos.Seconds > 604800 {
+			return nil, fmt.Errorf("Invalid position")
+		}
+		it.ResumeTick = pos.Tick
+		it.ResumeSeconds = pos.Seconds
+	case "view":
+		var view MatchView
+		if e = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&view); e != nil || !view.valid() {
+			return nil, fmt.Errorf("invalid match view")
+		}
+		it.View = &view
+		if q.Get("visit") == "1" {
+			it.Opened = time.Now().UnixMilli()
+		}
 	case "note":
 		var note string
 		if e = json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&note); e != nil || len([]rune(note)) > 500 {

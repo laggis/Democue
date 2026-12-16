@@ -21,12 +21,23 @@ const anPanel=$('analytics'),anPlayer=$('anPlayer'),anSide=$('anSide'),anLayer=$
 compare.id='anCompare';compare.setAttribute('aria-label',tr('Compare with','Jämför med'));anPlayer.after(compare)
 let analysis=null,anTab=0,anBase=null
 const anFields={rounds:tr('Rounds','Rundor'),k:'Kills',d:tr('Deaths','Dödsfall'),a:'Assists',adr:'ADR',kast:'KAST',hs:'HS %',op:tr('Opening kills','Första kills'),od:tr('Opening deaths','Första dödsfall'),multi:'2K+',clutch:tr('Clutches won / played','Vunna / spelade clutches')}
-for(const [i,t] of [tr('Overview','Översikt'),tr('Rounds','Rundor'),tr('Compare','Jämför'),tr('Player vs Player','Spelardueller'),tr('Economy','Ekonomi')].entries()){
+for(const [i,t] of [tr('Overview','Översikt'),tr('Rounds','Rundor'),tr('Compare','Jämför'),tr('Player vs Player','Spelardueller'),tr('Economy','Ekonomi'),tr('Round Intelligence','Rundanalys'),tr('Utility Analysis','Utilityanalys'),tr('Match Insights','Matchinsikter')].entries()){
  const b=el('button',t);b.onclick=()=>{anTab=i;showAnalytics()};$('anTabs').append(b)
+}
+const anGroups=[
+ [tr('Performance','Prestation'),[0,7,2,3]],
+ [tr('Rounds & economy','Rundor & ekonomi'),[1,5,4]],
+ [tr('Utility','Utility'),[6]]
+]
+const groupBar=el('div','');groupBar.id='anGroups';$('anTabs').before(groupBar)
+for(const [label,keys] of anGroups){
+ const b=el('button',label)
+ b.onclick=()=>{if(!keys.includes(anTab)){anTab=keys[0];showAnalytics()}}
+ groupBar.append(b)
 }
 function initAnalysis(){
  analysis=null;anBase=null;analysisBox.hidden=!rec?.Frames?.length;anPanel.open=false
- anTab=0;anSide.value=0;anLayer.value='time'
+ intelRound=null;intelFilter='all';anTab=0;anSide.value=0;anLayer.value='time'
  anPlayer.replaceChildren();compare.replaceChildren()
  $('anTitle').textContent=tr('Rounds, duels and economy','Rundor, dueller och ekonomi')
 }
@@ -37,7 +48,9 @@ function prepareAnalytics(force=false){
   for(const [i,p] of people.entries())if(p){
    for(const box of [anPlayer,compare])box.add(new Option(p.Name,i))
   }
-  const i=people.indexOf(selected)
+  const previous=rec.IDs.indexOf(data.View?.Analyst),other=rec.IDs.indexOf(data.View?.Opponent)
+  const i=people[previous]?previous:people.indexOf(selected)
+  if(people[other])compare.value=String(other)
   if(i>=0)anPlayer.value=String(i)
   $('anTitle').textContent=analysis.total+tr(' completed live rounds',' avslutade liverundor')
   const warn=$('anWarning');warn.replaceChildren()
@@ -59,6 +72,11 @@ function showAnalytics(){
  const subset=id=>(analysis.rows[id]||[]).filter(q=>!side||q.side===side)
  const rows=subset(i),a=cueSummary(rows,analysis.detailed)
  for(const [n,b] of [...$('anTabs').children].entries())b.setAttribute('aria-pressed',String(n===anTab))
+ const group=anGroups.findIndex(([,keys])=>keys.includes(anTab))
+ for(const [n,b] of [...groupBar.children].entries())b.setAttribute('aria-pressed',String(n===group))
+ for(const [n,b] of [...$('anTabs').children].entries())b.hidden=!anGroups[group][1].includes(n)
+ $('anTabs').hidden=group===2
+ matchViews.remember()
  compare.hidden=anTab!==2
  $('anOverview').hidden=anTab!==0
  const table=$('anTable'),metrics=$('anMetrics')
@@ -68,6 +86,13 @@ function showAnalytics(){
  }
  const help=$('anHelp')
  help.textContent=tr('Completed live rounds only. KAST counts a kill, assist, survival or trade within 5 s. Clutches require a full 5v5 roster.','Endast avslutade liverundor. KAST räknar kill, assist, överlevnad eller trade inom 5 s. Clutches kräver fullt 5v5-lag.')
+ if(anTab===7){metrics.hidden=true;showInsights(table,rows,i,help);return}
+ if(anTab===6){metrics.hidden=true;utilityPanel(table,rows,i,help);return}
+ if(anTab===5){
+  metrics.hidden=true
+  roundIntel(table,rows,help)
+  return
+ }
  if(!anTab){
   heatmap(i,rows);highlights(rows)
   help.textContent+=' '+tr('Paths combine all floors. Heat scales to this selection.','Spåren kombinerar alla våningar. Färgerna anpassas till urvalet.')
@@ -372,3 +397,342 @@ const reelUI=(()=>{
  reset()
  return {refresh,reset,settings}
 })()
+
+let intelRound=null,intelFilter='all'
+function roundIntel(table,rows,help){
+ const labels={pistol:tr('Pistol','Pistol'),eco:'Eco',force:'Force buy',partial:tr('Partial buy','Delköp'),full:'Full buy',unknown:tr('Unknown','Okänt')}
+ const words={start:tr('Round live','Rundan börjar'),kill:'Kill',plant:tr('Plant','Plantering'),defuse:tr('Defuse','Desarmering'),explode:tr('Explosion','Explosion'),clutch:'Clutch',end:tr('Result','Resultat')}
+ const won=tr('Won','Vinst'),lost=tr('Lost','Förlust'),pct=(n,d)=>d?Math.round(100*n/d)+'%':'—'
+ help.textContent=tr('Trades count enemy eliminations within 5 seconds of a teammate’s death. One reply may cover several deaths. Clutches require a full 5v5 roster. Team buys are estimates near freeze end. ADR includes post-decision damage.','En trade är en eliminering av motståndaren inom 5 sekunder efter en lagkamrats död. En trade kan täcka flera dödsfall. Clutchar kräver fulla 5v5-lag. Lagköp uppskattas vid frystidens slut. ADR inkluderar skada efter avgörandet.')
+ if(!rows.length){table.append(el('p',tr('No completed live rounds on this side.','Inga avslutade liverundor på denna sida.')));return}
+ const s=cueIntel(rows),root=el('div','')
+ root.id='ri';table.append(root)
+ const choices=new Map([['all',rows],['trade',rows.filter(q=>q.tradeKills)],['reply',rows.filter(q=>q.answered!=null)],['clutch',rows.filter(q=>q.attempt)]])
+ for(const [k,g] of s.groups)choices.set(k,g)
+ s.clutches.forEach((g,i)=>choices.set('1v'+(i+1),g))
+ if(!choices.get(intelFilter)?.length)intelFilter='all'
+ const selection=choices.get(intelFilter)
+ const q=selection.find(q=>q.r===intelRound)||selection[0]
+ intelRound=q.r;matchViews.remember()
+ function make(tag,cls,text=''){const e=el(tag,text);e.className=cls;return e}
+ function filter(key,label,group){
+  const b=make('button','riFilter',label)
+  b.setAttribute('aria-pressed',String(intelFilter===key));b.disabled=!group.length
+  b.onclick=()=>{intelFilter=intelFilter===key?'all':key;showAnalytics()}
+  return b
+ }
+ function jump(item){
+  study.endStudy()
+  const t=Math.max(origin,q.r.Live,item.tick-(item.kind==='start'?0:5*rate))
+  analysisJump(q,Math.min(end,t))
+ }
+ const head=make('div','riHead'),summary=make('div','riSummary')
+ for(const [key,label,value] of [
+  ['all',tr('All rounds','Alla rundor'),s.won+' / '+rows.length+tr(' won',' vunna')],
+  ['trade',tr('Trade kills','Trades'),String(s.kills)],
+  ['reply',tr('Deaths traded by team','Dödsfall med trade'),s.answered+' / '+s.deaths+' · '+pct(s.answered,s.deaths)],
+  ['clutch',tr('Clutches won','Vunna clutchar'),choices.get('clutch').filter(x=>x.clutch).length+' / '+choices.get('clutch').length]
+ ]){
+  const b=filter(key,'',choices.get(key))
+  b.append(el('small',label),el('strong',value));summary.append(b)
+ }
+ const active=make('span','riActive',tr('Round momentum','Rundförlopp')+' · '+selection.length+' / '+rows.length)
+ const clear=make('button','',tr('Show all','Visa alla'));clear.hidden=intelFilter==='all'
+ clear.onclick=()=>{intelFilter='all';showAnalytics()}
+ head.append(active,el('small',tr('From the selected player’s perspective','Ur den valda spelarens perspektiv')),clear)
+ const track=make('div','riTrack')
+ for(const x of rows){
+  const b=make('button',x.won?'riW':'riL','R'+x.r.Num)
+  b.append(el('small',x.won?'✓':'×'))
+  b.title=(x.side===3?'CT':'T')+' · '+(x.won?won:lost)+' · '+labels[x.teamBuy?.kind||'unknown']
+  b.setAttribute('aria-label','R'+x.r.Num+' · '+b.title)
+  b.disabled=!selection.includes(x);b.setAttribute('aria-pressed',String(x===q))
+  b.onclick=()=>{intelRound=x.r;showAnalytics();$('ri').querySelector('.riTrack [aria-pressed=true]').focus({preventScroll:true})}
+  track.append(b)
+ }
+ const layout=make('div','riLayout'),timeline=make('section','riPanel'),right=make('div','riRight')
+ root.append(summary,head,track,layout);layout.append(timeline,right)
+ const top=make('div','riHead'),lead=make('small','',tr('Replay · 5 s lead','Repris · 5 s före'))
+ top.append(el('b','R'+q.r.Num+' · '+(q.side===3?'CT':'T')+' · '+(q.won?won:lost)),lead)
+ timeline.append(top,make('small','riSub',labels[q.teamBuy?.kind||'unknown']+' vs '+labels[q.enemyBuy?.kind||'unknown']+' · '+tr('Round timeline','Tidslinje')))
+ const feed=make('div','riFeed');timeline.append(feed)
+ for(const item of cueTimeline(q,incidents,analysis.trades)){
+  const {kind,e,trade,tick:t}=item
+  const b=make('button','riEvent')
+  const tag=make('b','',trade?'Trade':words[kind]||kind)
+  let detail=e?describe(e):kind==='clutch'?'1v'+q.attempt+' · '+people[q.i].Name:kind==='start'?tr('Freeze time over','Frystiden är slut'):(q.won?won:lost)+' · '+(q.r.Winner===3?'CT':'T')
+  if(trade)detail+=' · '+tr('For ','För ')+trade.victims.map(i=>people[i].Name).join(', ')
+  if(e&&e.Kind!=='kill')detail=[e.Site,e.Actor].filter(Boolean).join(' · ')||'—'
+  if(trade||kind==='clutch')tag.className='riSpecial'
+  if(e&&(e.ActorID===rec.IDs[q.i]||e.TargetID===rec.IDs[q.i]||trade?.victims.includes(q.i)))b.classList.add('riPersonal')
+  b.append(el('small','▶ +'+time((t-q.r.Live)/rate)),tag,el('span',detail))
+  b.title='Tick '+t;b.onclick=()=>jump(item);feed.append(b)
+ }
+ const economy=make('section','riPanel'),clutches=make('section','riPanel')
+ right.append(economy,clutches)
+ economy.append(el('b',tr('Team buy · player performance','Lagköp · spelarens resultat')))
+ const titles=make('div','riBuy')
+ for(const label of [tr('Buy ≈','Köp ≈'),tr('Wins','Vinster'),'K / D','ADR'])titles.append(el('small',label))
+ economy.append(titles)
+ for(const [key,label] of Object.entries(labels)){
+  const group=s.groups.get(key)||[]
+  if(!group.length&&key==='unknown')continue
+  const b=filter(key,'',group);b.classList.add('riBuy')
+  const n=group.length,w=group.filter(x=>x.won).length
+  const k=group.reduce((v,x)=>v+x.duels.filter(d=>d.win&&d.tick<=x.r.End).length,0)
+  const d=group.filter(x=>x.deathTick<=x.r.End).length
+  b.append(el('span',label),el('b',n?w+' / '+n:'—'),el('span',n?k+' / '+d:'—'),el('span',cueSummary(group,analysis.detailed).adr));economy.append(b)
+ }
+ clutches.append(el('b',tr('Clutches · won / played','Clutchar · vunna / spelade')))
+ const boxes=make('div','riBoxes')
+ s.clutches.forEach((g,i)=>{
+  const key='1v'+(i+1),b=filter(key,'',g)
+  b.append(el('small',key),el('b',g.length?g.filter(x=>x.clutch).length+' / '+g.length:'—'));boxes.append(b)
+ })
+ clutches.append(boxes,el('small',rows.filter(x=>x.clutchKnown).length+' / '+rows.length+tr(' rounds with 5v5 data. ',' rundor med 5v5-data. ')),el('small',tr('Select a buy or clutch to filter rounds.','Välj ett köp eller en clutch för att filtrera rundorna.')))
+}
+
+function utilityPanel(table,rows,i,help){
+ const root=el('div','');root.id='ua';table.append(root)
+ help.textContent=tr('Completed live rounds up to the decision. Flash time sums recorded effects and can overlap. Remaining utility is estimated from the last living sample within 0.5 s of death.','Avslutade rundor fram till avgörandet. Flashtiden summerar registrerade effekter som kan överlappa. Kvarvarande utility uppskattas från sista mätningen vid liv inom 0,5 s före döden.')
+ if(!(rec.Version>=7)){
+  root.append(el('b',tr('This import has no utility events.','Den här importen saknar utilityhändelser.')),el('small',tr('Reimport the original demo to update its analysis.','Importera originaldemot igen för att uppdatera analysen.')),actionButton(tr('Choose demo','Välj demo'),()=>$('file').click()))
+  return
+ }
+ if(!rec.Actions?.length)root.append(el('small',tr('No utility events recorded in this import. Event coverage may be incomplete.','Inga utilityhändelser registrerades i importen. Händelser kan saknas.')))
+ if(!rows.length){root.append(el('small',tr('No completed rounds on this side.','Inga avslutade rundor på denna sida.')));return}
+ const types={smoke:'Smoke',flash:'Flash',he:'HE',fire:tr('Molotov / incendiary','Molotov / brandgranat'),decoy:tr('Decoy','Lockgranat'),unknown:tr('Unknown','Okänd')}
+ const labels={throw:tr('Throws','Kast'),blind:tr('Flash hits','Flashträffar'),damage:tr('Enemy damage','Skada på motståndare'),left:tr('At death ≈','Vid dödsfall ≈')}
+ const relations={enemy:tr('Enemies','Motståndare'),team:tr('Teammates','Lagkamrater'),self:tr('Self','Själv')}
+ const events=cueUtility(rec,rows,i),sum=cueUtilitySummary(events)
+ const duration=ms=>ms==null?'—':(ms/1000).toFixed(2)+' s'
+ const node=(name,cls,value='')=>{const x=el(name,value);x.className=cls;return x}
+ const total=obj=>Object.values(obj).reduce((a,b)=>a+b,0)
+ const cards=node('div','riSummary'),layout=node('div','riLayout'),side=node('div','riRight'),feed=node('section','riPanel'),list=node('div','riFeed')
+ const controls=node('div','riHead'),counter=el('b',''),selectBox=el('select',''),round=el('select',''),type=el('select','')
+ const opts=(box,name,options)=>{
+  box.setAttribute('aria-label',name);box.add(new Option(name,''))
+  for(const [key,value] of Object.entries(options))box.add(new Option(value,key))
+ }
+ opts(selectBox,tr('All events','Alla händelser'),{...labels,enemy:tr('Enemy flash hits','Flashträffar på motståndare'),team:tr('Team flash hits','Flashträffar på lagkamrater'),self:tr('Self flashes','Flash på sig själv')})
+ opts(type,tr('All utility','All utility'),types)
+ opts(round,tr('All rounds','Alla rundor'),Object.fromEntries(rows.map(q=>[q.r.Num,'R'+q.r.Num+' · '+(q.side===3?'CT':'T')])))
+ const amounts={throw:total(sum.thrown),blind:sum.flashes.enemy.hits,damage:total(sum.damage)+' HP',left:sum.samples?sum.unused:'—'}
+ for(const [key,label] of Object.entries(labels)){
+  const b=node('button','uaFilter')
+  const text=key==='blind'?tr('Enemy flash hits','Flashträffar på motståndare'):key==='left'?tr('Unused items ≈','Oanvända ≈'):label
+  b.append(el('small',text),el('strong',String(amounts[key])))
+  b.dataset.kind=key==='blind'?'enemy':key;b.onclick=()=>{selectBox.value=selectBox.value===b.dataset.kind?'':b.dataset.kind;type.value='';round.value='';paint()}
+  cards.append(b)
+ }
+ root.append(cards,layout);layout.append(feed,side)
+ controls.append(selectBox,type,round)
+ const top=node('div','riHead');top.append(counter,el('small',tr('Replay · 5 s lead','Repris · 5 s före')))
+ feed.append(top,controls,list)
+ const totals=node('section','riPanel'),flashes=node('section','riPanel'),remaining=node('section','riPanel')
+ side.append(totals,flashes,remaining)
+ function line(box,values,cls=''){
+  const line=node('div','uaLine '+cls)
+  for(const v of values)line.append(el(cls==='uaTitle'?'small':'span',String(v)))
+  box.append(line)
+ }
+ totals.append(el('b',tr('Utility by type','Utility per typ')))
+ line(totals,[tr('Type','Typ'),labels.throw,'HP'],'uaTitle')
+ for(const [key,label] of Object.entries(types)){
+  if(key==='unknown'&&!sum.thrown[key])continue
+  line(totals,[label,sum.thrown[key]||0,sum.damage[key]||0])
+ }
+ flashes.append(el('b',tr('Flash effects','Flasheffekter')))
+ line(flashes,[tr('Target','Mål'),tr('Hits / unique IDs','Träffar / unika ID'),tr('Time','Tid')],'uaTitle')
+ for(const [key,label] of Object.entries(relations)){
+  const f=sum.flashes[key]
+  line(flashes,[label,f.hits+' / '+f.unique,f.hits?duration(f.ms):'—'])
+ }
+ remaining.append(el('b',tr('Utility left at death','Utility kvar vid dödsfall')),el('small',sum.samples+' / '+sum.deaths+tr(' deaths with a recent sample',' dödsfall med aktuell mätning')))
+ const inventory=events.flatMap(e=>e.items||[])
+ const counts=Object.entries(types).map(([k,v])=>[v,inventory.filter(x=>x===k).length]).filter(x=>x[1]).map(([v,n])=>v+' ×'+n)
+ remaining.append(el('span',counts.join(' · ')||(sum.samples?tr('None recorded','Inget registrerat'):'—')))
+ const targets=new Map(rec.IDs.map((key,n)=>[key,people[n]?.Name]))
+ function paint(){
+  if(data.View){
+   Object.assign(data.View,{Event:selectBox.value,Utility:type.value,UtilityRound:+round.value})
+   matchViews.remember()
+  }
+  list.replaceChildren();list.scrollTop=0
+  for(const b of cards.children)b.setAttribute('aria-pressed',String(b.dataset.kind===selectBox.value))
+  const shown=events.filter(e=>(!round.value||e.q.r.Num===+round.value)&&(!selectBox.value||e.Kind===selectBox.value||(e.Kind==='blind'&&e.Relation===selectBox.value))&&(!type.value||e.Type===type.value||e.items?.includes(type.value)))
+  counter.textContent=tr('Timeline','Tidslinje')+' · '+shown.length+' / '+events.length
+  if(!shown.length)list.append(el('small',tr('No recorded events for this selection.','Inga registrerade händelser i urvalet.')))
+  for(const e of shown){
+   const b=node('button','riEvent')
+   let detail=types[e.Type],target=targets.get(e.Target)||'—'
+   if(e.Kind==='blind')detail=target+' · '+relations[e.Relation]+' · '+duration(e.Amount||null)
+   if(e.Kind==='damage')detail+=' · '+target+' · '+e.Amount+' HP'
+   if(e.Kind==='left')detail=e.items==null?tr('Missing sample','Mätning saknas'):e.items.map(k=>types[k]).join(' + ')||tr('None','Inget')
+   const tags={throw:tr('Throw','Kast'),blind:'Flash',damage:tr('Damage','Skada'),left:labels.left}
+   b.append(el('small','R'+e.q.r.Num+' · '+time((e.Tick-e.q.r.Live)/rate)),node('b',e.Kind==='damage'?'riSpecial':'',tags[e.Kind]),el('span',detail))
+   b.title='Tick '+e.Tick
+   b.onclick=()=>{study.endStudy();analysisJump(e.q,Math.max(origin,e.q.r.Live,e.Tick-5*rate))}
+   list.append(b)
+  }
+ }
+ for(const [box,value] of [[selectBox,data.View?.Event],[type,data.View?.Utility],[round,data.View?.UtilityRound]]){
+  if(value&&[...box.options].some(o=>o.value===String(value)))box.value=String(value)
+ }
+ selectBox.onchange=round.onchange=type.onchange=paint;paint()
+}
+
+let insightLimit=5,insightMap=false
+function showInsights(table,rows,i,help){
+ const here=data,id=rec.IDs[i],side=+anSide.value,name=people[i]?.Name||'—'
+ const root=el('div','');root.id='mi';table.append(root)
+ help.textContent=tr('History uses earlier imports for this SteamID64 and side. Older or ambiguous records are skipped. Averages use total rounds, or total kills for HS. Round ranking uses damage, then kills and fewer deaths.','Historiken gäller tidigare importer för samma SteamID64 och sida. Äldre format och tvetydiga data hoppas över. Snitt beräknas per runda, HS per kill. Rundor rankas efter skada, sedan kills och färre dödsfall.')
+ if(!analysis.detailed||analysis.ambiguous||!rows.length){
+  root.append(el('p',!rows.length?tr('No completed rounds on this side.','Inga avslutade rundor på den här sidan.'):tr('Incomplete or unmatched events. Try reimporting this demo.','Ofullständiga eller omatchade händelser. Prova att importera demot igen.')))
+  return
+ }
+ const make=(tag,cls,text='')=>{const b=el(tag,text);b.className=cls;return b}
+ const panel=()=>make('section','riPanel')
+ const current=cueInsightTotals(rows),rates=cueInsightRates([current]),spread=cueInsightSpread(rows)
+ const sideLabel=side===3?'CT':side===2?'T':tr('Both sides','Båda sidor')
+ const labels={adr:'ADR',kpr:tr('Kills / round','Kills / runda'),kast:'KAST',hs:'HS',win:tr('Rounds won','Vunna rundor')}
+ const isPct=k=>['hs','kast','win'].includes(k)
+ const fmt=(k,v)=>v==null?'—':v.toFixed(k==='kpr'?2:1)+(isPct(k)?'%':'')
+ const header=make('div','riHead'),limit=el('select',''),maps=el('select',''),status=make('small','miStatus')
+ status.setAttribute('role','status')
+ limit.setAttribute('aria-label',tr('Earlier imports','Tidigare importer'))
+ for(const n of [5,10,20,0])limit.add(new Option(n?tr('Previous ','Föregående ')+n+tr(' imports',' importer'):tr('All earlier imports','Alla tidigare importer'),n))
+ maps.setAttribute('aria-label',tr('Map filter','Kartfilter'))
+ maps.add(new Option(tr('All maps','Alla kartor'),'0'));maps.add(new Option(mapName(here),'1'))
+ limit.value=String(insightLimit);maps.value=String(+insightMap)
+ header.append(el('b',name+' · '+mapName(here)+' · '+sideLabel+' · '+rows.length+tr(' rounds',' rundor')),maps,limit)
+ const cards=make('div','miCards'),body=make('div','riLayout'),left=panel(),right=panel(),records=panel()
+ const tag=make('div','miNotes')
+ const tools=make('div','riHead'),anon=el('label',''),check=el('input','')
+ check.type='checkbox';check.id='miName';anon.append(check,document.createTextNode(' '+tr('Include player name','Ta med spelarnamn')))
+ const save=make('button','primary',tr('Save match card · PNG','Spara matchkort · PNG'));save.id='miSave'
+ tools.append(el('b',tr('Share card','Delningskort')),anon,save)
+ root.append(header,status,cards,tag,body,records,tools)
+ body.append(left,right)
+ const ranked=spread.ranked
+ const heading=make('div','riHead')
+ heading.append(el('b',tr('Damage by round','Skada per runda')),el('small',tr('Standard deviation','Standardavvikelse')+' · '+(rows.length>1?spread.sd.toFixed(1):'—')+' HP'))
+ const chart=make('div','miChart'),peak=Math.max(1,ranked[0].dmg)
+ function jump(q){study.endStudy();analysisJump(q,Math.max(origin,q.r.Live))}
+ for(const q of rows){
+  const b=make('button',q.dmg>=spread.avg?'miAbove':'miBelow'),bar=el('i','')
+  bar.style.height=Math.max(2,q.dmg/peak*86)+'px'
+  b.append(el('b',String(q.dmg)),bar,el('small','R'+q.r.Num))
+  b.title='R'+q.r.Num+' · '+q.dmg+' HP · '+q.k+'K / '+q.d+'D'
+  b.onclick=()=>jump(q);chart.append(b)
+ }
+ left.append(heading,chart,el('small',tr('Teal marks rounds at or above this match’s ADR. Lower deviation means more even damage. Select a round to open replay.','Turkos visar rundor på eller över matchens ADR. Lägre standardavvikelse betyder jämnare skada. Klicka på en runda för repris.')))
+ right.append(el('b',tr('Round review','Rundgranskning')))
+ const n=Math.min(3,Math.floor(rows.length/2))
+ if(!n||ranked[0].dmg===ranked.at(-1).dmg&&ranked[0].k===ranked.at(-1).k&&ranked[0].d===ranked.at(-1).d){
+  right.append(el('small',tr('No difference to rank. Use the chart to review a round.','Ingen skillnad att rangordna. Välj en runda i diagrammet.')))
+ }else for(const [text,group] of [[tr('Best rounds','Bästa rundor'),ranked.slice(0,n)],[tr('Lowest ranked','Lägst rankade'),ranked.slice(-n).reverse()]]){
+  right.append(make('small','miLabel',text))
+  for(const q of group){
+   const b=make('button','miRound')
+   b.append(el('b','▶ R'+q.r.Num+' · '+(q.side===3?'CT':'T')),el('span',q.dmg+' HP'),el('span',q.k+'K / '+q.d+'D'),make('span',q.won?'anWin':'anLoss',q.won?tr('Win','Vinst'):tr('Loss','Förlust')))
+   b.onclick=()=>jump(q);right.append(b)
+  }
+ }
+ function paint(history,ready){
+  const avg=cueInsightRates(history),changes=[]
+  cards.replaceChildren();records.replaceChildren();tag.replaceChildren()
+  for(const [key,label] of Object.entries(labels)){
+   const box=panel(),v=rates[key],base=avg[key]
+   box.append(el('small',label),el('strong',fmt(key,v)))
+   if(base!=null&&v!=null){
+    const d=+(v-base).toFixed(key==='kpr'?2:1)
+    const delta=d?(d>0?'+':'')+d+(isPct(key)?' pp':''):'='
+    box.append(make('b',d>0?'anWin':d<0?'anLoss':'',delta),el('small',tr('Avg ','Snitt ')+fmt(key,base)))
+    if(d&&key!=='win')changes.push({label,delta,d})
+   }
+   cards.append(box)
+  }
+  for(const pos of [true,false]){
+   const list=changes.filter(x=>pos?x.d>0:x.d<0)
+   if(list.length)tag.append(make('span',pos?'anWin':'anLoss',(pos?tr('Above average','Över snittet'):tr('Below average','Under snittet'))+' · '+list.map(x=>x.label+' '+x.delta).join('   /   ')))
+  }
+  records.hidden=!ready||!history.length
+  if(records.hidden)return
+  const head=make('div','riHead')
+  head.append(el('b',tr('Personal bests','Personbästa')),el('small',tr('Within selection, including this match','Inom urvalet, inklusive den här matchen')+' · '+(history.length+1)))
+  const grid=make('div','miBest')
+  for(const [key,label] of [['adr','ADR'],['k','Kills'],['clutch',tr('Clutches won','Vunna clutchar')]]){
+   const val=x=>key==='adr'?+(x.dmg/x.n).toFixed(1):x[key]
+   const old=Math.max(...history.map(val)),v=val(current)
+   const box=el('div','')
+   box.append(el('small',label),el('b',String(Math.max(v,old))))
+   if(v>0&&v>=old)box.append(make('small','miBadge',v>old?tr('New best','Nytt rekord'):tr('Tied','Tangerat')))
+   grid.append(box)
+  }
+  records.append(head,grid)
+ }
+ let version=0
+ const cache=new Map()
+ async function refresh(){
+  const token=++version,active=()=>token===version&&root.isConnected&&data===here
+  paint([],false);status.textContent=tr('Reading local history…','Läser lokal historik…')
+  try{
+   const index=await api('index')
+   if(!active())return
+   const files=cueInsightFiles(index.Items||[],here,id,insightMap).slice(0,insightLimit||undefined)
+   const history=[]
+   for(const [j,f] of files.entries()){
+    if(!active())return
+    status.textContent=tr('Reading earlier imports','Läser tidigare importer')+' · '+(j+1)+' / '+files.length
+    if(!cache.has(f.Key)){
+     try{
+      const m=await api('open?key='+f.Key)
+      if(!active())return
+      cache.set(f.Key,cueInsightHistory(m,id))
+     }catch{if(!active())return;continue}
+    }
+    const s=cache.get(f.Key)?.[side===3?2:side===2?1:0]
+    if(s?.n)history.push(s)
+   }
+   if(!active())return
+   status.textContent=history.length?tr('Compared with ','Jämför med ')+history.length+' / '+files.length+tr(' earlier imports · ',' tidigare importer · ')+history.reduce((a,x)=>a+x.n,0)+tr(' rounds · pp = percentage points',' rundor · pp = procentenheter'):tr('No comparable earlier imports for this player and filter. Showing this match only.','Inga jämförbara tidigare importer för spelaren och filtret. Visar bara den här matchen.')
+   paint(history,true)
+  }catch{if(active())status.textContent=tr('History unavailable. Showing this match only.','Historik saknas. Visar bara den här matchen.')}
+ }
+ limit.onchange=maps.onchange=()=>{insightLimit=+limit.value;insightMap=maps.value==='1';matchViews.remember();refresh()}
+ refresh()
+ save.onclick=()=>{
+  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=675
+  const g=canvas.getContext('2d')
+  const bg=g.createLinearGradient(0,0,1200,675);bg.addColorStop(0,'#102d39');bg.addColorStop(.6,'#0b1521');bg.addColorStop(1,'#080f18')
+  g.fillStyle=bg;g.fillRect(0,0,1200,675)
+  const text=(s,x,y,size,color='#eef6fc',max=1080,weight=600)=>{
+   g.fillStyle=color;g.font=weight+' '+size+'px "Segoe UI", Arial, sans-serif';g.fillText(s,x,y,max)
+  }
+  const mint='#70e2d6',muted='#a3bbc9'
+  text('DemoCue',54,67,33,mint)
+  text(tr('MATCH INSIGHTS','MATCHINSIKTER'),240,65,21,muted)
+  text(check.checked?name:mapName(here),54,157,60)
+  text((check.checked?mapName(here)+'   /   ':'')+sideLabel+'   /   '+current.n+tr(' rounds',' rundor')+'   /   '+current.k+' K   '+current.d+' D',57,202,25,muted)
+  for(const [j,key] of Object.keys(labels).entries()){
+   const x=54+j*220
+   g.fillStyle='#182e3c';g.fillRect(x,246,209,126)
+   text(labels[key],x+17,285,22,muted,176)
+   text(fmt(key,rates[key]),x+17,344,43,'#f3faff',176)
+  }
+  text(tr('Damage by round','Skada per runda'),55,432,26)
+  text(tr('Clutches won','Vunna clutchar')+'   '+current.clutch+' / '+current.attempts,855,432,23,mint,295)
+  const step=1090/rows.length
+  rows.forEach((q,j)=>{
+   const h=Math.max(3,135*q.dmg/peak),x=55+j*step
+   g.fillStyle=q.dmg>=spread.avg?mint:'#426886';g.fillRect(x,597-h,Math.max(1,step*.86),h)
+   if(rows.length<=30||j%Math.ceil(rows.length/25)===0)text('R'+q.r.Num,x,628,17,muted,step*.96*Math.ceil(rows.length/30))
+  })
+  canvas.toBlob(blob=>{
+   if(!blob){status.textContent=tr('PNG export failed.','PNG-export misslyckades.');return}
+   const link=document.createElement('a');link.download='DemoCue-Match.png';link.href=URL.createObjectURL(blob);link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  },'image/png')
+ }
+}

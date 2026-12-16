@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.27.0"
+const version = "0.50.0"
 const runtimeZip = "whisper-bin-x64.zip"
 const model = "ggml-base.bin"
 

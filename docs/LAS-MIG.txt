@@ -1,3 +1,99 @@
+DemoCue 0.50.0
+
+Välj Hjälp → Kom igång för att importera din första demo. Öppna Hjälp i en match eller sök med Ctrl+K. Versionshistorik visar de senaste ändringarna. Integritet förklarar lokal lagring och länkar till integritetscentret. Felsökning förhandsvisar exakt den JSON-fil du kan spara och dela själv.
+
+Snabbare upprepade sökningar i biblioteket och effektivare ritning av ljudets vågform. När du byter spelare eller stänger en demo avbryts hämtningen av den förra vågformen. En automatisk sökning väntar till nästa intervall om en sökning pågår. I manuellt läge finns Sök efter demos kvar efter varje sökning. Spelarverktygen visas bara i biblioteksvyn.
+
+Öppna Snabbval eller tryck Ctrl+K för att söka bland tillgängliga vyer och verktyg. Använd piltangenterna för att välja, Enter för att öppna och Esc för att stänga. I en öppen match kan du söka på Replay eller röster. I biblioteket har Spelarprofiler, Spelarstudie och Spelarjämförelse fått en egen rad ovanför filtren. På små skärmar visas menyknapparna i ett rutnät.
+
+Clip Creator 3.0 kan använda ett intervall på 1–60 sekunder från Replay → Kamera. Klicka på Använd reprisintervall för att kopiera markeringen. Klipp i kön behålls. Under Kamerabyten anger du tid i sekunder och klickar på Använd A eller Använd B för att kopiera en tillfällig vy. Senare ändringar i A eller B påverkar inte klippet.
+
+TikTok använder 1080 × 1920 med extra textmarginaler. Stödlinjer är ungefärliga och syns bara i förhandsvisningen. Discord börjar på 720p30 med målet 10 MB. Ändra Mål i MB eller lämna fältet tomt. Inställningen justerar endast videons bithastighet i manuella klipp. Slutstorleken kan variera. Kontrollera den efter export. Du delar själv filen.
+
+Replay → Kamera har två tillfälliga vyer. Tryck på Sätt A, ändra kameran och tryck på Sätt B. Välj A eller B för att återställa vyn och vald spelare vid aktuell tick. Senaste 5 s och Senaste 10 s spelar direkt upp föregående sekunder. För ett eget intervall väljer du Sätt start och Sätt slut. Kryssa i Upprepa om du vill och klicka på Spela intervall. Hoppa utanför intervallet eller klicka på tidsknappen för att avsluta intervalluppspelningen. Rensa tar bort markeringarna. Tillfälliga vyer och intervall nollställs när demot stängs. Välj Spara vy för att behålla en kamera.
+
+Spelarstudie → Öppningspositioner grupperar rundor efter karta, sida och ungefärlig plats 5, 10 eller 20 sekunder efter frystiden. Frekvensen räknas på filtrerade rundor där spelaren lever och positionen är högst en halv sekund gammal. Välj ett område och klicka på Se urvalet. Du kan välja hur många sekunder före mätpunkten uppspelningen börjar. Första duellen vunnen och Första duellen förlorad är också egna filter. De avser spelarens första registrerade kill eller död fram till rundans avgörande, oavsett plats. Rundor utan duell ingår inte i duellkvoten.
+
+Öppna Spelarprofiler → Trender och välj ett mått. Korten sammanfattar de filtrerade matcherna. Förändringen jämför lika stora grupper av äldre och nyare importer. Vid udda antal ingår mittenmatchen i kurvan och totalsiffrorna men utelämnas ur jämförelsen. Den streckade linjen räknar ihop varje match med de två föregående innan nyckeltalet beräknas. Välj en match med musen eller piltangenterna och klicka på Öppna match. Kartrankningen följer valt mått. CT/T-tabellen jämför alltid båda sidor. Importordningen kan skilja sig från spelordningen.
+
+I Röstgranskning kan du välja flera spelare, ett lag eller alla röster. Ange ditt SteamID64 i Inställningar för att hitta ditt lag och utesluta dig själv. CT och T följer startlagen genom sidbyten. Om första rundan saknas visar menyn lag från matchstatistiken. Kontrollera namnen före start.
+
+Både första och sista valda rundan ingår. Urvalet följer röstsegmentens inspelade rundnummer. Bara saknade segment granskas. Rensa en befintlig utskrift för att byta språk. Utskrifter av manuellt valda delklipp skyddas och måste rensas innan hela rösten kan granskas. Återstående tid uppskattas efter första segmentet. Markeringar och träffar finns bara kvar medan demot är öppet. Kontrollera ljudet innan du rapporterar.
+
+
+Nya analyser på minst 32 KiB komprimeras när det sparar utrymme. Du kan komprimera äldre analyser under Inställningar → Integritet efter bekräftelse. Äldre versioner kan inte öppna komprimerade matcher. Originaldemon, ljud och anteckningar lämnas orörda.
+
+Spara några vyer under Replay → Kamera. Markera ett klipp och öppna Clip Creator 3.0 → Kamerabyten. Välj klipp, ange sekunder från klippets början och välj en sparad vy. Klicka på Ange vy. Använd 0 för första bilden. Använd spelposition hämtar tiden från replayen. Använd sparad tick fyller i tiden om vyn sparades inom klippet. Lägg till upp till 12 byten per klipp. Välj ett byte för att ändra det eller tryck × för att ta bort det. Aktuell vy återgår till kameran som var aktiv när förhandsvisningen eller exporten startade.
+
+Tiderna räknas före slow motion. Förhandsvisning och MP4 använder samma tidslinje. Kameran kan följa en annan spelare utan att byta vald röst eller undertext. 3D kräver WebGL 2. Lägg klippet i kön innan du ändrar start och slut. Kamerabyten följer med vid omsortering och finns kvar under redigeringen. Sparade kameravyer finns kvar i matchen. Separata exporter för rapporter och höjdpunkter påverkas inte.
+
+DemoCue 0.40.0
+Öppna Replay → Kamera i en 2D- eller 3D-replay. Översikt centrerar kartan och Följ spelare följer den valda spelaren. I 3D kan du även välja Ovanifrån och Sned vy. Pilarna pausar uppspelningen och stegar en inspelad bildruta, en tick, 0,1 sekund eller en sekund. En tick kan ligga mellan två inspelade positioner. Välj 0,25× i replayens hastighetsmeny för slow motion.
+
+Namnge vyn och välj Spara vy. Upp till 12 vyer sparas lokalt per match med spelare, kameraposition, zoom, följläge och tick. Använd vy pausar vid aktuell tid. Gå till tick hoppar även till den sparade tidpunkten. Kartfiler, ljudinställningar och fri flygning sparas inte i vyn. Matcher med sparade vyer skyddas vid automatisk rensning. Tar du bort matchen manuellt försvinner även vyerna.
+
+DemoCue 0.39.0
+Öppna Bibliotek → Spelarprofiler, välj spelare och klicka på Positionsanalys. Välj en karta om spelaren har spelat flera. Filtrera på sida, importer och rundfas. Tid vid liv uppskattas från inspelade positioner med högst en halv sekund per mätpunkt. Kills visar spelarens position vid elimineringen och dödsfall visar den senast registrerade platsen. Händelser utan en färsk position utelämnas. Kartan räknar endast fram till rundans avgörande.
+
+Färgerna jämförs med den mest aktiva rutan i urvalet. Rutorna är 160 spelenheter breda. Procenten visar andelen av registrerad tid eller positionerade händelser. Kartan bygger på inspelade rörelser från alla våningar. Platsnamnen är ungefärliga och kan återkomma. Välj en färgad ruta eller en numrerad rad för att öppna ett exempel i replayen, pausat upp till fem sekunder före händelsen.
+
+DemoCue 0.38.0
+Öppna Bibliotek → Spelarprofiler eller välj Spelarprofil i matchöversikten. Sök på namn, tidigare alias eller SteamID64. Namn med samma SteamID64 hör ihop. Din egen profil ändras inte. DemoCue kontaktar varken Steam eller FACEIT.
+
+Välj karta och de senaste 5, 10, 20 eller alla importer. Sidfiltret gäller totalsiffrorna, grafen, kartorna och historiken. CT/T-tabellen visar alltid båda sidorna. Varje stapel motsvarar en demo i importordning. Välj en stapel för att markera matchen. Öppna match tar dig till spelaren. Spelarstudie låter dig granska rundorna i urvalet.
+
+Statistiken omfattar avslutade liverundor inklusive registrerade händelser efter avgörandet. ADR är skada per runda. KAST omfattar rundor med kill, assist, överlevnad eller tradad död. HS gäller spelarens kills och öppningsdueller gäller bara dueller där spelaren deltog. Vinstprocent gäller rundor. Ett streck betyder att underlag saknas. Demos där replaydata saknas, är för gammal eller tvetydig hoppas över. Olika filer från samma match kan räknas flera gånger. Profiler beräknas lokalt när du öppnar dem.
+
+DemoCue 0.37.0
+Klicka på etiketten bredvid Öppna. Välj en eller flera samlingar eller skriv ett nytt namn och välj färg. Separera taggar med kommatecken och spara. En samling finns kvar så länge den innehåller matcher. Varje match kan ha upp till 32 samlingar och 32 taggar. Märkta matcher skyddas vid automatisk rensning. Tar du bort matchen manuellt försvinner märkningen och uppspelningspositionen.
+
+Sök efter namn, SteamID64, taggar eller samlingar. Kombinera samlingsmenyn med filter för importdatum, mapp, replaylängd, bokmärken, anteckningar eller påbörjade repriser. Datum visas i lokal tid. Direktuppladdningar, äldre importer och borttagna mappar kan visas som Annan / okänd. Importera samma fil från en vald demomapp för att koppla den till mappen. Äldre matcher får en längd när de öppnas om det finns replaydata.
+
+Fortsätt öppnar reprisen pausad vid den sparade tiden. Öppna använder din valda startsida. När reprisen når slutet rensas positionen.
+
+DemoCue 0.36.0
+Välj Inställningar → Bibliotek → Demomappar → Lägg till mapp och spara. DemoCue söker i alla valda mappar och hoppar över undermappar. Biblioteket och FACEIT Demo Finder visar sökvägar för att skilja på filer med samma namn. Dina filer och importerade matcher finns kvar när du tar bort en mapp.
+
+DemoCue 0.35.0 • Inställningar
+Inställningar → Allmänt styr startsida, språk, sparade spelarval och filter samt senaste matcher. Översikt är standard. Du kan också fortsätta där du slutade. Att dölja senaste matcher raderar inte besökstiderna.
+
+Bibliotek visar 12, 24, 48 eller 96 matcher per sida. Välj automatisk sökning var 15, 30 eller 60 sekund eller sök manuellt. Rensning vid programstart är avstängd som standard. Du kan välja 1–3650 dagar. Originaldemos och analyser med favoriter, bokmärken eller anteckningar behålls.
+
+Under Utseende kan du förhandsvisa fem accentfärger, rutnät, kompakt läge och minskade animeringar. Avbryt återställer sparat utseende.
+
+DemoCue 0.34.0 • Matchöversikt
+Öppna en demo för att se resultat, spelaröversikt och spelbara rundor. Välj spelare, hoppa direkt till en runda eller använd genvägarna för replay, röstgranskning, höjdpunkter och rapporter. Matchanalys är uppdelad i Prestation, Rundor & ekonomi och Utility.
+
+Biblioteket visar de tre senast öppnade matcherna. När du öppnar en match igen återställs senaste vyn, spelaren och analysens huvudfilter. Jämförelser i bakgrunden ändrar inte ordningen. Biblioteket visar 24 matcher per sida och söker i hela urvalet.
+
+DemoCue 0.33.0 • Matchinsikter
+Öppna Matchanalys → Matchinsikter och välj spelare och sida. Jämför med 5, 10, 20 eller alla tidigare lokala importer för samma SteamID64. Du kan begränsa urvalet till samma karta. Ordningen följer importtiden. Den öppna matchen räknas med för personbästa i urvalet men utesluts från jämförelsesnittet. Saknade eller tvetydiga data hoppas över. HS beräknas per kill, övriga snitt per runda.
+
+Diagrammet visar skada per runda. Lägre standardavvikelse betyder jämnare skada. Rundorna rankas efter skada, sedan kills och färre dödsfall. Klicka på en stapel eller en rankad runda för repris. Matchkortet sparas lokalt som PNG i 1200 × 675 med namnet dolt som standard. Inget delas automatiskt.
+
+DemoCue 0.32.0 • Utilityanalys
+Öppna Matchanalys → Utilityanalys och välj spelare och sida. Filtrera tidslinjen efter händelse, typ eller runda. Klicka på en händelse för att öppna reprisen upp till fem sekunder tidigare. Översikten gäller hela urvalet för spelaren och sidan.
+
+Importera originaldemot igen om det lästes in i en äldre version. Kast, flashträffar och skada på motståndare räknas fram till avgörandet i avslutade rundor. Händelser utan känd spelare kan saknas. Varje flashträff räknas separat. Unika ID räknar olika kända spelare. Summerade tider kan överlappa. Utility vid dödsfall uppskattas från en mätning inom en halv sekund före döden.
+
+DemoCue 0.31.0 • Rundanalys
+Öppna en demo och välj Matchanalys → Rundanalys. Välj spelare och sida. Klicka på en runda för att se tidslinjen. Klicka på en händelse för att öppna reprisen upp till fem sekunder tidigare, tidigast när frystiden är slut.
+
+Filtrera på egna trades, dödsfall med trade, uppskattade lagköp eller clutchförsök från 1v1 till 1v5. En trade innebär att någon inom fem sekunder eliminerar motståndaren som dödade en lagkamrat. En trade kan täcka flera dödsfall. Trades och elimineringar räknas fram till avgörandet. ADR använder hela rundans statistik. Clutchar kräver 5v5-data. Saknade lagvärden visas som Okänt.
+
+DemoCue 0.30.0 • Spelarjämförelse
+Öppna Bibliotek → Spelarjämförelse eller välj Jämför i Spelarstudie. Välj två olika spelare via namn eller SteamID64. Filtrera på gemensam karta, sida och antal senaste importer per spelare. Klicka på ett namn i tabellen för att studera spelarens rundor.
+
+Värmekartorna visar andelen inspelad tid vid liv med samma skala. Välj rundstarter för 5, 10 eller 20 sekunder eller granska registrerade dödsplatser. Grå ytor bygger på rörelser på alla våningsplan. Positionerna är ungefärliga. Diagrammen följer importordningen, som kan skilja sig från matchordningen. Streck betyder att värdet saknas eller inte kan beräknas. Öppningsdueller räknar första elimineringen mellan lagen i varje runda. Allt körs lokalt.
+
+DemoCue 0.29.0 • Spelarstudie
+Öppna biblioteket och välj Spelarstudie. Sök på namn eller SteamID64. De senaste demofilerna sorteras efter importdatum. Välj en karta och sida för att jämföra de första 5, 10 eller 20 sekunderna i varje runda. Punkten visar den sista registrerade positionen i intervallet. Grå ytor bygger på rörelser från alla våningsplan och ger en ungefärlig bild av kartan.
+
+Välj en runda för att följa spelaren i reprisen. Du kan upprepa ett moment eller växla mellan rundorna. Första duellen avser första gången spelaren dödar någon eller själv dör i rundan. Allt körs lokalt och din egen profil förblir oförändrad.
+
+DemoCue 0.28.0 • Snabbrapport (Full)
+Öppna Granska röster och välj en spelare, ett lag eller alla röster. Välj Snabbrapport på en träff. Lyssna, kontrollera citaten och välj Lägg i utkast eller Lägg till och förhandsvisa. Bara markerade repliker citeras. Kontrollera även talet runt dem i videon. Omarkerade repliker kan höras där. Inget skickas. Feedback finns i Inställningar.
+
 DemoCue 0.27.0 Public Beta | Windows x64 | GPL-3.0-only
 Klicka på versionen i sidhuvudet för licensen. Se START.txt för Core och Full.
 
@@ -78,7 +174,7 @@ RÖSTGRANSKNING • 0.21.1
 Ingen röstgranskning startar automatiskt. Kryssrutan är borttagen.
 Välj Importera och välj röst under Nedladdningar eller öppna en match
 på vanligt sätt och tryck på Granska röster vid matchens namn.
-Välj en spelare med inspelat ljud eller Alla röster. Välj språk och
+Välj en spelare med inspelat ljud, ett lag eller Alla röster. Välj språk och
 eventuella egna sökord. Tryck sedan på Starta granskning eller
 Granska alla röster. Du kan stänga panelen utan att starta något.
 

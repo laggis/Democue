@@ -31,6 +31,7 @@ type Loadout struct {
 	Utility int
 }
 type Replay struct {
+	Actions []UtilityAction
 	Hits    []Hit
 	Gear    [][]Loadout
 	Version int
@@ -47,11 +48,12 @@ type Stage struct {
 	Score                         *[2]int
 }
 
-const replayVersion = 6
+const replayVersion = 7
 
 func record(p dem.Parser, m *Match, get func(uint64) *Player) {
 	gs := p.GameState()
 	r := &Replay{Version: replayVersion, Rate: 64, Places: make(map[string][3]int)}
+	recordUtility(p, r)
 	slots := make(map[uint64]int)
 	last := -100
 	lastMoney := -100

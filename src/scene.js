@@ -303,6 +303,13 @@ export function createScene(frames,bounds,players,rate){
   g.restore()
  }
  return {motionSample,loadMap,chooseMap,render,reset,angle,stance,localVelocity,
+ snapshot(){
+  return {Zoom:mag,Azimuth:az%TAU,Tilt:tilt,Focus:focus.toArray(),PanX:px/w,PanY:py/h}
+ },
+ restore(v,width=w,height=h){
+  az=v.Azimuth;tilt=v.Tilt;mag=v.Zoom;focus.fromArray(v.Focus);px=v.PanX*width;py=v.PanY*height
+ },
+ preset(angle){az=angle==='top'?0:.45;tilt=angle==='top'?1.55:.76;px=py=0},
  close(){mag=16;tilt=.43;px=py=0},
  get zoom(){return mag},zoomTo(v){mag=Math.min(24,Math.max(.5,v))},
  rotate(dx,dy){az-=dx*.009;tilt=T.MathUtils.clamp(tilt+dy*.007,.23,1.48)},

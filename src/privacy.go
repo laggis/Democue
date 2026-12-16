@@ -7,7 +7,7 @@ import (
 )
 
 type DiskUsage struct {
-	Analyses, Voices, Config, Reports, Count, Failed, Skipped int64
+	Packed, Eligible, Analyses, Voices, Config, Reports, Count, Failed, Skipped int64
 }
 
 var unfinished = regexp.MustCompile("^\\.import-[0-9]+$")
@@ -85,7 +85,15 @@ func privateData(erase bool) (DiskUsage, error) {
 				u.Skipped++
 				continue
 			}
-			if n == "match.json" {
+			if n == "match.json.gz" {
+				u.Packed++
+			}
+			if n == "match.json" && f.Type().IsRegular() {
+				if st, e := f.Info(); e == nil && st.Size() >= minAnalysis && valid.MatchString(key) {
+					u.Eligible++
+				}
+			}
+			if n == "match.json" || n == "match.json.gz" {
 				u.Count++
 			}
 			if filepath.Ext(n) == ".ogg" {

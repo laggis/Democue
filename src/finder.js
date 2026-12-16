@@ -53,15 +53,15 @@ const finder=(()=>{
  <button id=ffFind class=primary>${t('Find demo','Hitta demo')}</button></div>
  <div id=ffStatus role=status></div>
  <div id=ffChoice hidden><div class=ffLine><a id=ffRoom target=_blank rel="noopener noreferrer" referrerpolicy=no-referrer>${t('Open matchroom','Öppna matchrum')} ↗</a><button id=ffStop>${t('Stop watching','Sluta bevaka')}</button></div><div id=ffFiles></div></div>
- <div class=ffPath><small>${t('Demo folder','Demomapp')}</small><code id=ffFolder></code><button id=ffPrefs>${t('Change folder','Byt mapp')}</button></div></div></article>
+ <div class=ffPath><small>${t('Demo folders','Demomappar')}</small><code id=ffFolder></code><button id=ffPrefs>${t('Change folders','Ändra mappar')}</button></div></div></article>
  <div class=ffSteps>
- <div><b>01</b><strong>${t('Paste a match link','Klistra in en matchlänk')}</strong><p>${t('Find demo checks your library and watches this folder for one match.','Hitta demo söker i biblioteket och bevakar mappen för en enda match.')}</p></div>
- <div><b>02</b><strong>${t('Download on FACEIT','Ladda ner på FACEIT')}</strong><p>${t('Open the matchroom and use Watch Demo if available. Save the original filename in the folder above.','Öppna matchrummet och välj Watch Demo om det finns. Spara filen med originalnamnet i mappen ovan.')}</p></div>
+ <div><b>01</b><strong>${t('Paste a match link','Klistra in en matchlänk')}</strong><p>${t('Find demo checks your library and watches your folders for one match.','Hitta demo söker i biblioteket och bevakar mapparna för en enda match.')}</p></div>
+ <div><b>02</b><strong>${t('Download on FACEIT','Ladda ner på FACEIT')}</strong><p>${t('Open the matchroom and use Watch Demo if available. Save the original filename in one of the folders above.','Öppna matchrummet och välj Watch Demo om det finns. Spara filen med originalnamnet i någon av mapparna ovan.')}</p></div>
  <div><b>03</b><strong>${t('Return to DemoCue','Tillbaka till DemoCue')}</strong><p>${t('Keep this tab open. One matching file opens automatically. Choose a file if several match.','Låt fliken vara öppen. En matchande fil öppnas automatiskt. Vid flera träffar väljer du själv fil.')}</p></div></div>
  <p class=ffNote>${t('Independent tool. DemoCue reads filenames locally and never accesses your FACEIT account. Only import demos you have permission to use.','Fristående verktyg. DemoCue läser filnamn lokalt och får ingen åtkomst till ditt FACEIT-konto. Importera bara demos som du har rätt att använda.')}</p>`
  const input=$('ffInput'),status=$('ffStatus'),choices=$('ffChoice'),files=$('ffFiles')
  let active=false,epoch=0,timer=0,id='',previous='',since=0,watched=''
- const path=()=>window.deviceOptions.Custom.Folder||window.deviceOptions.DefaultFolder
+ const path=()=>[window.deviceOptions.Custom.Folder||window.deviceOptions.DefaultFolder,...(window.deviceOptions.Custom.ExtraFolders||[])].join(' · ')
  // Only library records with a recognized local match filename appear here.
  const singles=el('div','')
  while(page.firstChild)singles.append(page.firstChild)
@@ -96,6 +96,7 @@ const finder=(()=>{
   if(!i){input.focus();return}
   const head=box('ffHead'),body=box('ffBody')
   head.append(el('h1',i===5?reports.textContent:globalView?t('Personal dashboard','Personlig översikt'):labels[i]),el('small',i===5?t('This device only','Endast denna dator'):t('Local demos only','Endast lokala demos')))
+  if(globalView&&i===3)head.append(button(t('Player Study','Spelarstudie'),()=>window.replay.study()))
   view.append(head,body)
   body.textContent=t('Reading library…','Läser biblioteket…')
   try{
@@ -165,7 +166,7 @@ const finder=(()=>{
  }
  async function personal(body,token){
   const user=profileID(),line=box('ffLine'),status=el('small','')
-  const change=button(t('Profile settings','Profilinställningar'),()=>{$('settingsButton').click();$('cfgMyID').focus()})
+  const change=button(t('Profile settings','Profilinställningar'),()=>{$('settingsButton').click();$('cfgTabs').children[1].click();$('cfgMyID').focus()})
   line.append(el('strong',user?'SteamID64 · •••• '+user.slice(-4):t('Set your own SteamID64 in Settings','Ange ditt eget SteamID64 i Inställningar')),change);body.append(line)
   if(!user){body.append(notice(t('Optional. Your ID matches you to imported demos on this computer. No Steam sign-in is needed.','Valfritt. Ditt ID kopplar dig till importerade demos på den här datorn. Ingen Steam-inloggning behövs.')));return}
   const files=localList.filter(f=>hasID(f,user))
@@ -268,7 +269,7 @@ const finder=(()=>{
    epoch++;activeImport?.cancel();stop.hidden=true;start.hidden=area.disabled=false;message.textContent=t('Queue stopped.','Kön stoppades.')
   })
   stop.hidden=true;meter.hidden=true
-  const start=button(t('Watch folder & import','Bevaka mapp och importera'),async()=>{
+  const start=button(t('Watch folders & import','Bevaka mappar och importera'),async()=>{
    const lines=area.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),ids=[...new Set(lines.map(roomCode))]
    if(!ids.length||ids.includes('')||ids.length>10){message.textContent=t('Use 1–10 valid links or IDs.','Ange 1–10 giltiga länkar eller ID:n.');return}
    const run=++epoch,folder=path(),valid=()=>token===revision&&run===epoch&&active
@@ -287,7 +288,7 @@ const finder=(()=>{
     while(valid()&&tasks.some(x=>!x.done)){
      if(path()!==folder){stop.click();return}
      if($('configDialog').open){await wait(1000);continue}
-     const idx=await api('index')
+     const idx=await api('index?scan=1')
      if(!valid())return
      if(!idx.Folder)throw Error('folder')
      for(const job of tasks){
@@ -308,7 +309,7 @@ const finder=(()=>{
       job.badge.textContent=t('Importing…','Importerar…')
       try{
        activeImport=importUI.task((p,c)=>{if(valid())job.badge.textContent=importUI.stage(p,c)+(p?.Total?' · '+importUI.percent(p)+'%':'')})
-       await activeImport.run('download?brief=1&name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date)
+       await activeImport.run('download?brief=1&name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date+'&source='+f.Source)
        if(!valid())return
        finish(job,t('Imported','Importerad'))
       }catch{if(!valid())return;finish(job,t('Failed · retry after download','Fel · försök efter nedladdning'))}
@@ -356,7 +357,7 @@ const finder=(()=>{
   globalView=all;screen=target;active=true;downloadOnly=starOnly=false;navState();sync()
   switchView(target);window.scrollTo(0,0)
  }
- $('ffPrefs').onclick=()=>$('settingsButton').click()
+ $('ffPrefs').onclick=()=>{$('settingsButton').click();$('cfgTabs').children[1].click()}
  input.oninput=clear
  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}
  $('ffFind').onclick=search
@@ -372,7 +373,7 @@ const finder=(()=>{
  }
  function openItem(f,saved){
   if(!active||busy)return
-  const url=saved?'open?key='+encodeURIComponent(f.Key):'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date
+  const url=saved?'open?key='+encodeURIComponent(f.Key):'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date+'&source='+f.Source
   loadFile({name:saved?f.File:f.Name},url)
  }
  function choose(items,saved){
@@ -380,7 +381,7 @@ const finder=(()=>{
   status.textContent=saved?t('Already in your library.','Finns redan i biblioteket.'):t('Several files match. Choose one to import.','Flera filer matchar. Välj en att importera.')
   for(const f of items){
    const row=el('div','');row.className='ffLine'
-   row.append(el('span',saved?f.File:f.Name),el('small',mb(f.Size)),actionButton(saved?t('Open','Öppna'):t('Import','Importera'),()=>openItem(f,saved)))
+   row.append(el('span',saved?f.File:f.Name+" · "+f.Directory),el('small',mb(f.Size)),actionButton(saved?t('Open','Öppna'):t('Import','Importera'),()=>openItem(f,saved)))
    files.append(row)
   }
  }
@@ -389,7 +390,7 @@ const finder=(()=>{
   const again=()=>{timer=setTimeout(()=>poll(token),2500)}
   if($('configDialog').open){again();return}
   try{
-   const idx=await api('index')
+   const idx=await api('index?scan=1')
    if(token!==epoch||!active||busy)return
    if($('configDialog').open){again();return}
    const saved=(idx.Items||[]).filter(f=>roomFile(f.File,id))
@@ -398,7 +399,7 @@ const finder=(()=>{
    const hits=(idx.Downloads||[]).filter(f=>roomFile(f.Name,id))
    const fingerprint=JSON.stringify(hits)
    if(!hits.length){
-    previous='';status.textContent=t('Watching the local folder for ','Bevakar den lokala mappen för ')+id;again();return
+    previous='';status.textContent=t('Watching your folders for ','Bevakar dina mappar för ')+id;again();return
    }
    if(previous!==fingerprint){previous=fingerprint;since=performance.now()}
    if(performance.now()-since<4000){status.textContent=t('Found a match. Waiting for the file to finish…','Träff hittad. Väntar tills filen är klar…');again();return}

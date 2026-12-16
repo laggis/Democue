@@ -1,3 +1,99 @@
+DemoCue 0.50.0
+
+Select Help → Get started to import a first demo. Open Help from any match or find it with Ctrl+K. Release history summarizes recent changes. Privacy explains local storage and links to Privacy Center. Diagnostics previews the exact JSON file you can save and share manually.
+
+Faster repeated library searches and waveform playback. Switching players or leaving a demo cancels pending waveform downloads. Automatic folder checks skip a busy scan. In manual mode, Scan for demos remains available after each check. Downloads no longer shows the library’s player tools.
+
+Open Quick actions or press Ctrl+K to search available views and tools. Use the arrow keys to navigate, Enter to open and Esc to dismiss. With a demo open, search for Replay or Voice to jump to review tools. In the library, Player Profiles, Player Study and Player Comparison now have a separate row above the filters. Small screens use grouped navigation buttons.
+
+Clip Creator 3.0 can use a 1–60 second range from Replay → Camera. Choose Use replay range to copy the selection. Queued clips stay intact. Under Camera cuts, enter a time in seconds and click Use A or Use B to copy a temporary view. Changing A or B later leaves the cut unchanged.
+
+TikTok uses a 1080 × 1920 full frame with extra text margins. Framing guides are approximate and appear only during preview. Discord starts at 720p30 with a 10 MB target. Adjust Target MB or leave it blank. This adjusts the video bitrate for manual clips only. Final size can vary. Check the actual size after export. Sharing is manual.
+
+Replay → Camera now has two temporary views. Set A, change the camera, then set B. Choose A or B to restore the view and selected player at the current tick. Last 5 s and Last 10 s immediately replay the preceding interval. For a custom range, set the start and end, optionally enable Loop, then press Replay range. Seek outside the range or click the time badge to exit range playback. Clear removes the marks. Temporary views and marks reset when the demo closes. Use Save view for permanent bookmarks.
+
+Player Study → Opening positions groups rounds by map, side and approximate location 5, 10 or 20 seconds after freeze time. Frequency uses all filtered rounds with a live sample no more than half a second old. Select a row and choose Watch selection. The lead time controls where replay starts. First duel won and First duel lost are also available as separate filters. They refer to the first recorded elimination involving this player before the round decision, regardless of location. Rounds without a duel are excluded from the duel ratio.
+
+Open Player Profiles → Trends and select a metric. The cards summarize the filtered matches. Changes compare equal groups of older and newer imports. With an odd number of matches, the middle one stays in the chart and totals only. The dashed line combines each match with its two predecessors using pooled counts. Select a match with the mouse or arrow keys and choose Open match. Map ranking follows the chosen metric. The CT/T table always compares both sides. Import order may differ from play order.
+
+Advanced Voice Review lets you pick multiple players, a team or all voices. Set your SteamID64 in Settings to identify your team and exclude yourself. CT and T follow the opening roster across side changes. If round one is unavailable, the menu labels the Match stats fallback. Check the names before starting.
+
+Round limits include both endpoints and use the round number recorded on each voice segment. Only missing segments are scanned. Existing transcripts are reused. Clear a transcript before changing its language. A manual clip transcript is protected and must be cleared before scanning the full track. Remaining time is estimated after the first segment. Reviewed checkboxes and results are local to the open demo session. Check the audio before reporting.
+
+
+New analyses of 32 KiB or more are compressed when this saves space. Settings → Privacy Center lets you compress older analyses after confirmation. Earlier versions cannot open compressed matches. Original demos, audio and notes stay unchanged.
+
+Save a few views in Replay → Camera. Mark your clip and open Clip Creator 3.0 → Camera cuts. Pick a clip, enter seconds from its start and choose a saved view. Click Set view. Use 0 for the opening shot. Use playhead takes the replay position. Use saved tick fills the offset if the saved view is inside this clip. Add up to 12 cuts per clip. Select a cut to edit it or use × to remove it. Choosing Current view switches back to the camera active when preview or export starts.
+
+Cuts use original demo time before slow motion. Preview and MP4 follow the same timeline. The camera can follow another player without changing the selected voice or subtitles. 3D views require WebGL 2. Add a clip to the queue before changing its start or end. Cuts follow the clip when reordered and last only for this editing session. Saved cameras remain in the match. Separate report and highlight exports do not use manual cuts.
+
+DemoCue 0.40.0
+Open Replay → Camera in a 2D or 3D demo. Use Overview to center the map or Follow player to track your selection. In 3D, Top down and Angled change the viewing angle. The arrows pause playback and step by a recorded frame, one tick, 0.1 seconds or one second. A tick may fall between recorded samples. Select 0.25× in the replay speed menu for slow motion.
+
+Name a view and select Save view. Up to 12 views are stored locally per match. A saved view includes the player, camera position, zoom, follow state and tick. Apply view pauses at the current time. Go to tick also jumps to the saved moment. Map assets, audio settings and free flight are not stored in the view. Matches with saved cameras are protected from automatic cleanup. Manually deleting the match also removes its views.
+
+DemoCue 0.39.0
+Go to Library → Player Profiles, choose a player, then Position Analysis. Select a single map if the player has played several. Filter by side, imports and round phase. Time alive estimates seconds from recorded samples, capping gaps at half a second. Kills show the player's position at the elimination. Deaths show their last recorded location. Events without a recent sample are omitted. Unlike the overview, this view ends at the round decision.
+
+Colors are relative to the busiest 160-unit cell in the current selection. Percentages use the total recorded time or located events in that selection. Paths combine all floors and are not exact walls. Nearby place names are estimates and can repeat. Select a colored cell or a numbered entry to open an example in Replay, paused up to five seconds before the sample.
+
+DemoCue 0.38.0
+Open Library → Player Profiles or use Player profile in a match overview. Search your local imports by name, past alias or SteamID64. Names are grouped by SteamID64. This does not change My profile or contact Steam or FACEIT.
+
+Select a map and the last 5, 10, 20 or all imports. Side filters apply to the totals, graph, maps and history. The CT/T table always shows both sides. Each bar represents one imported demo, ordered by import date rather than play date. Select a bar to highlight that match. Open match goes to the selected player. Player Study opens the same selection for round review.
+
+DemoCue totals completed live rounds, including post-decision events in the round record. ADR is damage per round. KAST counts rounds with a kill, assist, survival or traded death. HS uses kills as its denominator. Opening percentage uses opening duels involving the player. Round win rate measures rounds won. A dash means no denominator. Demos with missing, ambiguous or outdated replay data are skipped. Separate files of the same game may count more than once. Profiles are computed locally on demand.
+
+DemoCue 0.37.0
+Click the tag icon next to Open. Select one or more collections, or type a new name and choose a color. Enter tags separated by commas and save. A collection exists while at least one match belongs to it. Each match can have up to 32 collections and 32 tags. Labels protect the match from automatic cleanup. Manual removal deletes its labels and playback position.
+
+Search by name, SteamID64, tag or collection. Combine the collection menu with Filters for import dates, folder, replay length, bookmarks, notes or unfinished replays. Dates use local time. Folder information comes from imports via a configured folder. Direct uploads, older imports and removed folders may show as Other / unknown. To associate a match with a folder, import the same file from that folder. Older matches get a duration when opened if replay data is available.
+
+Continue returns to the saved replay time, paused. Open still uses your default match page. Reaching the end clears the saved position.
+
+DemoCue 0.36.0
+In Settings → Library → Demo folders, use Add folder and save. DemoCue scans each selected folder directly, skipping subfolders. The library and FACEIT Demo Finder show source paths to distinguish matching filenames. Removing a folder keeps your files and imported matches.
+
+DemoCue 0.35.0 • Settings
+Settings → General controls the default match page, language, remembered players and filters, and recent matches. Overview opens by default. Choose Resume last page for the previous behavior. Hiding recent matches keeps visit times.
+
+Library supports 12, 24, 48 or 96 matches per page and automatic scanning every 15, 30 or 60 seconds. Turn it off to scan manually. Explicit FACEIT folder searches still work. Startup cleanup defaults to off. Custom retention accepts 1–3650 days. Original demos and analyses with stars, bookmarks or notes are kept.
+
+Appearance previews five accent colors, the background grid, compact spacing and reduced animations. Cancel restores the saved appearance.
+
+DemoCue 0.34.0 • Match overview
+Open a demo to see its score, player summary and playable rounds. Choose a player, jump directly to a round or use shortcuts for replay, voice review, highlights and reports. Analytics is grouped into Performance, Rounds & economy and Utility.
+
+The library shows your three most recently opened matches. Opening a match again restores the last view, player and main analysis filters. Background comparisons do not change the order. The library displays 24 matches per page and searches the entire selection.
+
+DemoCue 0.33.0 • Match Insights
+Open Match Analytics → Match Insights. Select a player and side. Compare with the previous 5, 10, 20 or all earlier local imports for this SteamID64, optionally limited to this map. Ordering uses import time. The current demo is excluded from averages and included in personal bests within the selection. Missing or ambiguous data is skipped. HS uses total kills. Other averages use total rounds.
+
+The chart shows damage per round. Lower standard deviation means more even damage. Ranked rounds use damage with kills and fewer deaths as tiebreakers. Select a bar or a ranked round to open replay. Export a local 1200 × 675 PNG with the name hidden by default. No automatic sharing.
+
+DemoCue 0.32.0 • Utility Analysis
+Open Match Analytics → Utility Analysis. Select a player and side. Filter the timeline by event, utility type or round. Click an event to open replay up to five seconds before it. The summary covers the whole player and side selection.
+
+Reimport the original demo once for older imports. Recorded throws, flash effects and enemy HP damage cover completed live rounds through the decision. Missing events or unidentified players can cause undercounts. Flash hits count repeated effects separately. Unique IDs count distinct known targets. Summed durations may overlap. Inventory at death is an estimate based on a living sample within 0.5 seconds of death.
+
+DemoCue 0.31.0 • Round Intelligence
+Open a demo and choose Match Analytics → Round Intelligence. Select a player and side. Choose a round to see its timeline. Select any event to open replay up to five seconds earlier. The lead stops at the live round start.
+
+Filter rounds by trade kills, deaths traded by teammates, estimated team buy or 1v1–1v5 attempts. A trade means eliminating the opponent who killed a teammate within the previous five seconds. One trade can cover multiple deaths. Trade and elimination counts stop at the round decision. ADR uses full round records. Clutches require 5v5 data. Missing team samples appear as Unknown.
+
+DemoCue 0.30.0 • Player Comparison
+Open Library → Player Comparison or choose Compare in Player Study. Pick two different players by name or SteamID64. Filter by a shared map, side and number of recent imports per player. Select a name in the statistics table to review that player’s rounds in Player Study.
+
+Heatmaps compare shares of recorded time alive on one scale. Choose opening routes for 5, 10 or 20 seconds or inspect recorded death locations. Grey areas combine recorded movement across floors. Positions are approximate. Trends follow import order, which can differ from match order. Dashes indicate missing or undefined values. Opening duels count the first enemy elimination per round. All comparisons run locally.
+
+DemoCue 0.29.0 • Player Study
+Open Library → Player Study and choose a player by name or SteamID64. The latest demos are ordered by import date. Pick one map and a side to compare the first 5, 10 or 20 seconds of each round. Dots mark the last recorded position in that interval. Grey areas combine recorded movement across floors and only approximate the map.
+
+Choose a round or Watch selection to follow the player in replay. Use the replay controls to repeat a moment or move between rounds. First duel refers to the first recorded elimination involving that player. Everything runs locally and your profile stays unchanged.
+
+DemoCue 0.28.0 • Quick report (Full)
+Open Review voices, choose a player, a team or all voices and scan. Use Quick report beside a hit. Listen, check the quotes, then add to draft or preview. Only checked lines are quoted. Surrounding speech can still be heard in exported clips. Nothing is submitted. Feedback is available in Settings.
+
 DemoCue 0.27.0 Public Beta | Windows x64 | GPL-3.0-only
 Click the version in the header to read the license. See START.txt for Core and Full.
 

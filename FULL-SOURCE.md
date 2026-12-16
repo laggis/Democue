@@ -1,4 +1,4 @@
-# DemoCue 0.27.0 · Full source
+# DemoCue 0.50.0 · Full source
 
 Both Full builds have the same DemoCue features. Extract the entire project into a short path such as C:\Dev\DemoCue and use a fresh destination when unpacking the output.
 

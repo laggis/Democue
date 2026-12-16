@@ -34,7 +34,7 @@ node.innerHTML=`<details id=rpDetails><summary>Replay <small id=rpSummary></smal
 <div id=rpGrid><div id=rpMap><canvas id=rpCanvas aria-label="${tr('Movement map','Rörelsekarta')}"></canvas><div id=rpMovement hidden></div><div id=rpKills></div></div><div id=rpPeople></div></div>
 <div id=rpLegend><span>Headshot</span><span>${tr('Other kill','Annan eliminering')}</span><span>${tr('Voice','Tal')}</span></div><div id=rpTimeline><canvas id=rpScale></canvas><input id=rpSeek type=range step=1 aria-label="${tr('Match time','Matchtid')}"></div>
 <div class=between><div class=tools><button id=rpBack>−5 s</button><button id=rpPlay class=primary></button><button id=rpForward>+5 s</button>
-<select id=rpRate aria-label="${tr('Replay speed','Uppspelningshastighet')}">${[.5,1,2,4,8].map(x=>'<option '+(x===1?'selected':'')+' value="'+x+'">'+x+'×</option>').join('')}</select>
+<select id=rpRate aria-label="${tr('Replay speed','Uppspelningshastighet')}">${[.25,.5,1,2,4,8].map(x=>'<option '+(x===1?'selected':'')+' value="'+x+'">'+x+'×</option>').join('')}</select>
 <span id=rpClock></span></div>
 <div class=tools><span id=rpSilent hidden>${tr('No playable voice tracks','Inga spelbara röstspår')}</span><span id=rpPlayer></span><button id=rpVoice></button><button id=rpReport>${tr('+ Tick to report','+ Tick i rapport')}</button></div></div>
 <p id=rpHint>${tr('Scroll to zoom, drag to pan. A green microphone marks recorded speech. Routes combine all floors and are not exact walls. Audio sync is approximate.','Skrolla för zoom och dra för att panorera. Grön mikrofon visar inspelat tal. Spåren visar alla våningar tillsammans utan exakta väggar. Ljudsynkningen är ungefärlig.')}</p>
@@ -50,11 +50,35 @@ function upper(list,key,value){
  while(l<h){let i=(l+h)>>1;if(key(list[i])<=value)l=i+1;else h=i}
  return l-1
 }
+let progressKey='',progressTimer=0,dirtyProgress=false,lastProgress=''
+function saveProgress(closing=false){
+ clearTimeout(progressTimer);progressTimer=0
+ if(!dirtyProgress||!progressKey||!rec||progressKey!==data?.Key)return
+ dirtyProgress=false
+ const key=progressKey,atEnd=tick>=end||tick<=origin
+ const body=JSON.stringify({Tick:atEnd?0:Math.round(tick),Seconds:atEnd?0:(tick-origin)/rate})
+ if(body===lastProgress)return
+ lastProgress=body
+ const url='position?key='+key
+ if(closing){fetch(url,{method:'POST',headers:{'X-DemoCue':'1'},body,keepalive:true}).catch(()=>{});return}
+ pending=pending.then(()=>api(url,body)).catch(e=>{if(progressKey===key){lastProgress='';dirtyProgress=true};problem(e)})
+}
+function noteProgress(){
+ if(!rec||$('work').dataset.view!=='replay'||!progressKey)return
+ dirtyProgress=true
+ if(!progressTimer)progressTimer=setTimeout(()=>{progressTimer=0;saveProgress()},1500)
+}
+window.addEventListener('pagehide',()=>saveProgress(true))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress(true)})
 function halt(){
+ saveProgress()
  moving=false;cancelAnimationFrame(raf);silence()
  $('rpPlay').textContent=tr('Play','Spela')
 }
 function reset(){
+ cameraUI.reset()
+ saveProgress();progressKey=lastProgress="";dirtyProgress=false
+ matchViews.resetView();study.endStudy()
  clearTimeline();speechUI.reset();matchTools.clear()
  reelUI.reset()
  leaveNative()
@@ -200,6 +224,8 @@ function mount(){
  $('rpSeek').min=origin;$('rpSeek').max=end
  $('rpRound').replaceChildren(...rounds.map((s,i)=>new Option((s.before?s.label+' · R'+s.Num:tr('Round ','Runda ')+s.Num)+(s.Winner?'  ·  '+(s.Winner===3?'CT':'T'):''),i)))
  let first=rounds.find(r=>!r.before)||rounds[0];tick=clamp(first.Live||first.Start,origin,end)
+ progressKey=data.Key;cameraUI.fill()
+ if(data.ResumeTick>origin&&data.ResumeTick<end)tick=data.ResumeTick
  $('rpSummary').textContent=mapName(data)+'   ·   '+parsed.count+tr(' rounds',' rundor')+'   ·   '+time((end-origin)/rate)
 }
 let clipDensity=0
@@ -349,6 +375,7 @@ function enterMap(){
 }
 
 function modeButtons(){
+ cameraUI.mode()
  mapBar.hidden=!view3
  $('rpFly').hidden=!view3; $('rpMovement').hidden=!view3
  $('rp2').setAttribute('aria-pressed',String(!view3))
@@ -366,7 +393,8 @@ function exit3(error){
  $('rp3msg').textContent=error?tr('3D needs WebGL 2. Try hardware acceleration or continue in 2D.','3D kräver WebGL 2. Prova maskinvaruacceleration eller fortsätt i 2D.'):''
 }
 $('rp2').onclick=()=>{leaveNative();exit3(false);layout()}
-$('rp3').onclick=async()=>{
+$('rp3').onclick=enter3
+async function enter3(){
  leaveNative();layout()
  if(!rec||view3||loading3)return
  const old=rec
@@ -405,7 +433,7 @@ function zoomAt(z,x=cv.clientWidth/2,y=cv.clientHeight/2){
 }
 $('rpMinus').onclick=()=>zoomAt((view3?engine.zoom:zoom)/1.25)
 $('rpPlus').onclick=()=>zoomAt((view3?engine.zoom:zoom)*1.25)
-$('rpReset').onclick=()=>{disableFree();follow.checked=false;if(view3)engine.reset();else panX=panY=0;zoomAt(1);persistReplay()}
+$('rpReset').onclick=()=>{disableFree();follow.checked=false;if(view3)engine.reset();zoomAt(1);if(!view3){panX=panY=0;draw()}persistReplay()}
 follow.onchange=()=>{if(follow.checked)disableFree();if(follow.checked&&(view3?engine.zoom:zoom)<1.5)zoomAt(2);draw();persistReplay()}
 cv.onwheel=e=>{e.preventDefault();zoomAt((view3?engine.zoom:zoom)*Math.pow(1.16,-Math.sign(e.deltaY)),e.offsetX,e.offsetY)}
 cv.onpointerdown=e=>{
@@ -450,8 +478,8 @@ document.addEventListener('keydown',e=>{
 
 })
 let fixedMap=null
-function camera(f,next,exportFrame){
- let w=cv.clientWidth,h=cv.clientHeight,id=people.indexOf(selected)
+function camera(f,next,exportFrame,subject){
+ let w=cv.clientWidth,h=cv.clientHeight,id=people.indexOf(subject)
  if(follow.checked){
  for(let j=1;j<f.length;j+=7)if(f[j]===id){
  let x=f[j+1],y=f[j+2]
@@ -533,7 +561,7 @@ function drawScale(){
  for(let e of filtered)if(e.Kind==='kill'){a.fillStyle=e.HS?'#ff7886':'#d2dfec';a.fillRect(px(e.Tick)-1,e.HS?16:18,e.HS?3:2,e.HS?7:4)}
  for(let m of audibleMarks()){a.fillStyle='#6fe4d8';a.fillRect(px(m.Tick),25,3,4)}
 }
-function draw(exportFrame=false){
+function draw(exportFrame=false,focusPlayer=selected){
  exportFrame=exportFrame===true
  if(!rec||!panel.open||!cv.clientWidth)return
  let index=Math.max(0,upper(frames,f=>f[0],tick)),f=frames[index],next=frames[index+1],r=Math.max(0,upper(rounds,s=>s.Start,tick))
@@ -545,7 +573,7 @@ function draw(exportFrame=false){
  $('rpTicks').textContent='Tick '+Math.floor(tick)
  $('rpClock').textContent=time((tick-origin)/rate)+' / '+time((end-origin)/rate)
  }
- if(!view3)camera(f,next,exportFrame)
+ if(!view3)camera(f,next,exportFrame,focusPlayer)
  now=[];points=[]
  for(let j=1;j<f.length;j+=7){
  let velocity={speed:0,sideways:0,forward:0},[i,x,y,z,side,hp,yaw]=f.slice(j,j+7)
@@ -572,7 +600,7 @@ function draw(exportFrame=false){
  }
  if(view3){
   try{
-   engine.render({smooth:$('rpSmooth').checked,stageEnd:rounds[r+1]?.Start??Infinity,cutMode:cut.value,cutZ:Number(slice.value),g,cv,now,index,tick,rate,stage,chosen:people.indexOf(selected),following:follow.checked,names:$('rpNames').checked,areas:$('rpLabels').checked?areas:[],trails:$('rpTrail').checked,talking:i=>!!liveSegment(people[i],tick),mic})
+   engine.render({smooth:$('rpSmooth').checked,stageEnd:rounds[r+1]?.Start??Infinity,cutMode:cut.value,cutZ:Number(slice.value),g,cv,now,index,tick,rate,stage,chosen:people.indexOf(focusPlayer),following:follow.checked,names:$('rpNames').checked,areas:$('rpLabels').checked?areas:[],trails:$('rpTrail').checked,talking:i=>!!liveSegment(people[i],tick),mic})
    if(exportFrame)return
    const subject=now[people.indexOf(selected)]
    if(cut.value==='player'){
@@ -589,10 +617,10 @@ function draw(exportFrame=false){
    }
    $('rpClose').disabled=!subject
    roster();return
-  }catch(e){console.warn(e);exit3(true);resetMap();engine.dispose();engine=null;draw();return}
+  }catch(e){if(exportFrame)throw Error(tr("Could not render 3D. Try a 2D view.","Kunde inte rendera 3D. Prova en 2D-vy."));console.warn(e);exit3(true);resetMap();engine.dispose();engine=null;draw();return}
  }
  areaLabels()
- let chosen=people.indexOf(selected)
+ let chosen=people.indexOf(focusPlayer)
  if($('rpTrail').checked){
  let previous=[]
  for(let k=index;k>=0&&frames[k][0]>=Math.max(stage.Start,tick-3*rate);k--){
@@ -714,6 +742,7 @@ function voiceControls(){
  drawScale()
 }
 function setPlayer(){
+ matchViews.changed();study.changed()
  matchTools.update()
  jump.nextElementSibling.hidden=!selected?.Marks?.length
  speechUI.refresh()
@@ -755,12 +784,13 @@ function mic(x,y){
 
 function goTo(t){
  if(!rec)return
- tick=clamp(t,origin,end);previous=performance.now();draw();sync()
+ tick=clamp(t,origin,end);cameraUI.seek(tick);noteProgress();previous=performance.now();draw();sync()
 }
 function step(t){
  if(!moving)return
- tick=Math.min(end,tick+Math.max(0,t-previous)*rate*Number($('rpRate').value)/1000);previous=t
- if(t-lastPaint>(view3?14:30)||tick>=end){draw();sync();lastPaint=t}
+ tick=cameraUI.boundary(study.boundary(Math.min(end,tick+Math.max(0,t-previous)*rate*Number($('rpRate').value)/1000)));previous=t
+ noteProgress();if(t-lastPaint>(view3?14:30)||tick>=end){draw();sync();lastPaint=t}
+ if(!moving){draw();return}
  if(tick>=end){halt();return}
  raf=requestAnimationFrame(step)
 }
@@ -885,6 +915,7 @@ stream.ontoggle=()=>showTimeline()
 $('incText').oninput=$('incKind').onchange=()=>showTimeline()
 $('incMore').onclick=()=>showTimeline(true)
 
+/*DIRECTOR*/
 /*CLIP*/
 /*NATIVE*/
 /*ANALYTICS*/
@@ -892,5 +923,11 @@ $('incMore').onclick=()=>showTimeline(true)
 /*SPEECH*/
 /*MATCHNAV*/
 /*CUSTOM*/
-window.replay={paintFlags:speechUI.paintFlags,openView:matchViews.open,report:reportUI,reset,mount,setPlayer,halt,leaveNative}
+/*STUDY*/
+/*COMPARE*/
+/*PROFILES*/
+/*CAMERA*/
+mountQuickNavigation()
+/*HELP*/
+window.replay={resume:matchViews.resume,study:study.open,paintFlags:speechUI.paintFlags,openView:matchViews.open,report:reportUI,reset,mount,setPlayer,halt,leaveNative}
 })()

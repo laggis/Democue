@@ -1,0 +1,84 @@
+name: Windows build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      speech:
+        description: Include verified Whisper runtime and model
+        type: boolean
+        default: false
+      source:
+        description: Compile whisper.cpp from the included C++ source
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test Go and browser logic
+        working-directory: src
+        shell: pwsh
+        run: |
+          go mod verify
+          if ($LASTEXITCODE) { exit 1 }
+          go vet ./...
+          if ($LASTEXITCODE) { exit 1 }
+          go test ./...
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem -File -Path *.test.cjs,*.test.mjs | ForEach-Object {
+            node $_.FullName
+            if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: Package Core
+        shell: cmd
+        run: call build.cmd
+      - name: Package Full
+        if: inputs.speech == true || startsWith(github.ref, 'refs/tags/v')
+        shell: cmd
+        run: call build-full.cmd
+      - name: Compile full version from C++ source
+        if: inputs.source == true
+        shell: cmd
+        run: call build-from-source.cmd
+      - name: Check packages and generate SHA-256 sums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(Get-ChildItem dist/*.zip)
+          if ($packages.Count -eq 0) { throw 'No build output' }
+          foreach ($package in $packages) {
+            $folder = Join-Path $env:RUNNER_TEMP $package.BaseName
+            Expand-Archive -LiteralPath $package.FullName -DestinationPath $folder
+            foreach ($file in 'DemoCue.exe','LICENSE','LICENSES.txt','PRIVACY.md','START.txt') {
+              if (!(Test-Path (Join-Path $folder $file))) { throw "Missing $file" }
+            }
+            if ($package.Name -like '*-Full*.zip') {
+              foreach ($line in Get-Content "$folder/Speech-SHA256.txt") {
+                $hash, $path = $line -split '\s+', 2
+                if ((Get-FileHash (Join-Path $folder $path)).Hash -ne $hash) { throw "Mismatch $path" }
+              }
+            } elseif (Test-Path "$folder/speech") { throw 'Unexpected speech files' }
+            $sum = (Get-FileHash $package.FullName).Hash.ToLowerInvariant()
+            "$sum  $($package.Name)" | Add-Content dist/SHA256SUMS.txt -Encoding ascii
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DemoCue-Windows-x64
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error

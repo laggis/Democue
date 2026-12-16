@@ -12,7 +12,7 @@ func TestReleaseNotices(t *testing.T) {
 		t.Fatal("Embedded GPL differs from release license", err)
 	}
 	for _, page := range [][]byte{english, page} {
-		for _, token := range []string{"GPL-3.0-only", "0.27.0 Beta", `href="license"`} {
+		for _, token := range []string{"GPL-3.0-only", "0.50.0 Public Beta", `href="license"`} {
 			if !bytes.Contains(page, []byte(token)) {
 				t.Errorf("Missing release notice %s", token)
 			}

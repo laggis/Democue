@@ -1,19 +1,22 @@
 // The same edit list drives preview, video frames and voice mixing.
 const bar=el('div',''),dialog=el('dialog','')
 bar.id='clipBar';dialog.id='clipDialog'
-bar.innerHTML=`<div class="cRow"><strong>Clip Creator</strong><button id=cIn></button><button id=cOut></button><button id=cLast></button>
+bar.innerHTML=`<div class="cRow"><strong>Clip Creator 3.0</strong><button id=cIn></button><button id=cOut></button><button id=cLast></button>
+<button id=cRange disabled>${tr('Use replay range','Använd reprisintervall')}</button>
 <button id=cAdd>＋ ${tr('Add clip','Lägg till klipp')}</button><small id=cNote role=status></small>
 <button id=cPreview>${tr('Preview','Förhandsvisa')}</button><button class=primary id=cMake>${tr('Export MP4','Exportera MP4')}</button></div>
 <div id=cQueue></div>
 <div class="cRow cSettings">
-<select id=cPreset aria-label="${tr('Export preset','Exportprofil')}"><option value=manual>${tr('Custom','Anpassad')}</option><option value=youtube>YouTube · 1080p60</option><option value=short>Shorts · 1080p30</option><option value=compact>${tr('Small file','Liten fil')} · 720p30</option></select>
+<select id=cPreset aria-label="${tr('Export preset','Exportprofil')}"><option value=manual>${tr('Custom','Anpassad')}</option><option value=youtube>YouTube · 1080p60</option><option value=short>Shorts · 1080p30</option><option value=tiktok>TikTok · 9:16</option><option value=discord>Discord · 720p30</option><option value=compact>${tr('Small file','Liten fil')} · 720p30</option></select>
 <select id=cSize aria-label="${tr('Resolution','Upplösning')}"><option value=720>720p</option><option value=1080>1080p</option></select>
 <select id=cFPS aria-label="FPS"><option>30 FPS</option><option>60 FPS</option></select>
 <select id=cFormat aria-label="Format"><option value=wide>16:9 · ${tr('Landscape','Liggande')}</option><option value=tall>9:16 · ${tr('Portrait','Stående')}</option></select>
 <select id=cQuality aria-label="${tr('Video quality','Videokvalitet')}"><option value=small>${tr('Smaller file','Mindre fil')}</option><option value=standard selected>Standard</option><option value=high>${tr('High quality','Hög kvalitet')}</option></select>
 <select id=cStyle aria-label="Layout"><option value=classic>${tr('Classic','Klassisk')}</option><option value=show>${tr('Full frame','Helskärm')}</option></select>
+<label>${tr('Target MB','Mål i MB')} <input type=number min=1 max=1000 step=1 id=cBudget placeholder="${tr('Off','Av')}" title="${tr('Approximate size for manual MP4 exports only','Ungefärlig storlek för manuella MP4-exporter')}"></label>
 <input id=cTitle maxlength=56 hidden autocomplete=off placeholder="${tr('Optional title · first 4 s','Valfri titel · första 4 s')}">
 </div><div class="cRow cSettings">
+<label hidden><input id=cInset type=checkbox>${tr('Extra text margins','Extra textmarginaler')}</label>
 <label><input id=cFeed type=checkbox checked> Killfeed</label>
 <label><input id=cRoster type=checkbox checked> ${tr('Players','Spelare')}</label>
 <label><input id=cStats type=checkbox> ${tr('Match stats','Matchstatistik')}</label>
@@ -21,13 +24,20 @@ bar.innerHTML=`<div class="cRow"><strong>Clip Creator</strong><button id=cIn></b
 <label hidden><input type=checkbox id=cSubs>${tr('Subtitles','Undertexter')}</label>
 <button id=cMix aria-expanded=false>${tr('Voice mix','Röstmix')}</button></div><div id=cMixer hidden></div><div class=cReadout><b id=cInfo></b><small id=cCaution></small></div>`
 $('rpHint').before(bar)
-dialog.innerHTML='<div class=between><strong>DemoCue · Clip Creator</strong><button id=cStop></button></div><p role=status id=cState></p><progress id=cProgress max=100></progress><video hidden id=cVideo controls playsinline></video><canvas hidden id=cDraft></canvas><div id=cTransport hidden><button id=cPlay></button><input id=cScrub type=range min=0 step=0.01 aria-label="Preview"><small id=cTime></small></div><a hidden id=cSave>'+tr('Download MP4','Ladda ner MP4')+'</a>'
+dialog.innerHTML='<div class=between><strong>DemoCue · Clip Creator 3.0</strong><button id=cStop></button></div><p role=status id=cState></p><progress id=cProgress max=100></progress><video hidden id=cVideo controls playsinline></video><canvas hidden id=cDraft></canvas><div id=cTransport hidden><button id=cPlay></button><input id=cScrub type=range min=0 step=0.01 aria-label="Preview"><small id=cTime></small></div><a hidden id=cSave>'+tr('Download MP4','Ladda ner MP4')+'</a>'
+const guides=el('label','')
+guides.id='cGuides';guides.hidden=true
+guides.innerHTML='<input id=cGuide type=checkbox> '+tr('Framing guides · preview only','Stödlinjer · bara i förhandsvisning')
+dialog.querySelector('#cTransport').append(guides)
 const srtSave=el('a',tr('Download SRT','Ladda ner SRT'))
 srtSave.id='cSrt';srtSave.hidden=true;dialog.append(srtSave)
 node.append(dialog)
 let startClip=null,endClip=null,clipURL='',encoding=false,aborted=false,queue=[],gains=new Map(),draftEnd=null
 const preview=$('cVideo'),saveClip=$('cSave'),progress=$('cProgress'),state=$('cState')
+const director=makeDirector()
+let selection=null
 function clearClip(){
+ director.reset();selection=null;$('cTitle').value=''
  startClip=endClip=null;queue=[];gains.clear()
  $('cMixer').hidden=true;$('cMix').setAttribute('aria-expanded','false');clipLabels()
 }
@@ -74,29 +84,41 @@ function clipSpec(size,fps,tall,quality){
  const mbps=({small:[2,4.5],standard:[3.6,7.5],high:[6,12]})[quality][size===1080?1:0]*(fps===60?1.5:1)
  return {width:tall?size:size*16/9,height:tall?size*16/9:size,bitrate:Math.round(mbps*1e6),fps}
 }
+// Reserve headroom for 96 kb/s audio, MP4 overhead and variable encoder output.
+function clipBudget(bitrate,duration,mb){
+ if(!mb||!duration||!Number.isInteger(mb)||mb<1||mb>1000)return {bitrate,low:false}
+ const available=Math.floor(mb*8e6*.93/duration-96000)
+ return {bitrate:Math.min(bitrate,Math.max(500000,available)),low:available<500000}
+}
 function exportInfo(){
  const show=$('cStyle').value==='show'
  $('cTitle').hidden=!show
+ $('cInset').parentElement.hidden=!show||$('cFormat').value!=='tall'
  for(const id of ['cRoster','cStats'])$(id).parentElement.hidden=show
- const {width,height,bitrate,fps}=clipSpec(+$('cSize').value,parseInt($('cFPS').value),$('cFormat').value==='tall',$('cQuality').value)
+ const {width,height,bitrate:base,fps}=clipSpec(+$('cSize').value,parseInt($('cFPS').value),$('cFormat').value==='tall',$('cQuality').value)
  const {duration}=planClips(edits())
+ const {bitrate,low}=clipBudget(base,duration,+$('cBudget').value)
  $('cInfo').textContent=width+' × '+height+' · '+fps+' FPS · '+bitrate/1e6+' Mbps'+(duration?' · ≈ '+(bitrate*duration/8e6).toFixed(1)+tr(' MB video',' MB video'):'')
- $('cCaution').textContent=duration*bitrate>1200e6?tr('Large export. Shorter clips use less memory.','Stor export. Kortare klipp kräver mindre minne.'):''
+ $('cCaution').textContent=!$('cBudget').validity.valid?tr('Enter 1–1000 whole MB.','Ange 1–1000 hela MB.'):low?tr('Target too small. Shorten the clip or raise the target.','För lågt mål. Korta klippet eller höj målet.'):duration*bitrate>1200e6?tr('Large export. Shorter clips use less memory.','Stor export. Kortare klipp kräver mindre minne.'):$('cBudget').value?tr('Size is approximate. Check the exported file.','Storleken är uppskattad. Kontrollera den exporterade filen.'):''
 }
+$('cBudget').oninput=()=>clipLabels()
 function resetProfile(){
+ $('cBudget').value='';$('cInset').checked=false
  $('cStyle').value='classic';$('cQuality').value='standard';$('cTitle').value=''
  $('cPreset').value='manual';exportInfo()
 }
 $('cPreset').onchange=()=>{
  const key=$('cPreset').value
  if(key==='manual')return
- const compact=key==='compact'
+ $('cInset').checked=key==='tiktok'
+ const compact=key==='compact'||key==='discord'
+ $('cBudget').value=key==='discord'?'10':''
  $('cSize').value=compact?'720':'1080'
  $('cFPS').value=key==='youtube'?'60 FPS':'30 FPS'
- $('cFormat').value=key==='short'?'tall':'wide'
- $('cStyle').value=compact?'classic':'show'
- $('cQuality').value=compact?'small':'high'
- exportInfo()
+ $('cFormat').value=['short','tiktok'].includes(key)?'tall':'wide'
+ $('cStyle').value=key==='compact'?'classic':'show'
+ $('cQuality').value=key==='discord'?'standard':compact?'small':'high'
+ clipLabels()
 }
 for(const id of ['cSize','cFormat','cFPS','cQuality','cStyle'])$(id).onchange=()=>{
  $('cPreset').value='manual';exportInfo()
@@ -104,9 +126,13 @@ for(const id of ['cSize','cFormat','cFPS','cQuality','cStyle'])$(id).onchange=()
 function validRange(){
  return startClip!=null&&endClip!=null&&endClip-startClip>=rate&&endClip-startClip<=60*rate
 }
-const edits=()=>[...queue,...(validRange()?[[startClip,endClip]]:[])]
+function edits(){
+ if(!validRange()){selection=null;return [...queue]}
+ if(!selection||selection[0]!==startClip||selection[1]!==endClip)selection=[startClip,endClip]
+ return [...queue,selection]
+}
 function clipLabels(){
- exportInfo()
+ exportInfo();director.refresh()
  const sec=t=>time((t-origin)/rate)
  $('cIn').textContent=tr('Set start','Sätt start')+(startClip==null?'':' · '+sec(startClip))
  $('cOut').textContent=tr('Set end','Sätt slut')+(endClip==null?'':' · '+sec(endClip))
@@ -115,6 +141,7 @@ function clipLabels(){
  $('cAdd').disabled=!validRange()||queue.length>=6
  $('cMake').disabled=$('cPreview').disabled=!list.length||bad||duration>180||list.length>6||!!mapTask
  $('cNote').textContent=bad||!list.length?tr('Mark 1–60 s or use Last 15 s.','Markera 1–60 s eller använd Senaste 15 s.'):list.length>6||duration>180?tr('Maximum 6 clips and 180 s including slow motion.','Max 6 klipp och 180 s med slow motion.'):list.length+' '+tr(list.length===1?'clip':'clips','klipp')+' · '+duration.toFixed(2)+' s'+(queue.length&&marked?tr(' incl. selection',' inkl. markering'):'')
+ if(!$('cBudget').validity.valid)$('cMake').disabled=true
  const box=$('cQueue');box.replaceChildren()
  function button(text,title,fn){
   const b=el('button',text);b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;return b
@@ -127,7 +154,15 @@ function clipLabels(){
  })
  if(marked)box.append(button(tr('Clear selection','Rensa markering'),tr('Clear selection','Rensa markering'),()=>{startClip=endClip=null;clipLabels()}))
 }
-$('cAdd').onclick=()=>{queue.push([startClip,endClip]);startClip=endClip=null;clipLabels()}
+$('cRange').onclick=()=>{
+ const range=cameraUI.range()
+ if(!range||encoding)return
+ const [a,b]=range
+ if(startClip===a&&endClip===b)return
+ if((startClip!=null||endClip!=null)&&!confirm(tr('Replace the current selection and its camera cuts? Queued clips stay unchanged.','Ersätt markeringen och dess kamerabyten? Klipp i kön behålls.')))return
+ halt();cameraUI.release();startClip=a;endClip=b;clipLabels()
+}
+$('cAdd').onclick=()=>{queue.push(selection);startClip=endClip=null;clipLabels()}
 $('cSlow').onchange=clipLabels
 $('cIn').onclick=()=>{startClip=Math.floor(tick);clipLabels()}
 $('cOut').onclick=()=>{endClip=Math.floor(tick);clipLabels()}
@@ -136,6 +171,7 @@ $('cLast').onclick=()=>{endClip=Math.max(Math.floor(tick),Math.min(end,origin+ra
 $('cLast').textContent=tr('Last 15 s','Senaste 15 s')
 clipLabels()
 function stopClip(){
+ guides.hidden=true
  if(encoding){aborted=true;draftEnd?.();return}
  $('cDraft').width=$('cDraft').height=1
  preview.pause();preview.removeAttribute('src');preview.load()
@@ -223,7 +259,7 @@ async function encodeSound(pcm){
  return t
  }finally{if(enc.state!=='closed')enc.close()}
 }
-function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
+function paintClip(c,withAudio,s,quotes,caption,plan,seconds,subject=selected){
  const tall=c.canvas.height>c.canvas.width,W=tall?720:1280,H=tall?1280:720
  const rosterOn=!plan.show&&$('cRoster').checked,stats=$('cStats').checked
  const scale=c.canvas.width/W
@@ -247,7 +283,7 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
    text('CT  '+stage.Score[0],left+14,top+32,18,'#8dccff')
    text('T  '+stage.Score[1],left+100,top+32,18,'#ffc079')
   }
-  const base=tall?H-204:H-75
+  const base=plan.inset?H-270:tall?H-204:H-75
   if(plan.title){
    const fade=Math.min(1,Math.max(0,(4-seconds)*2))
    c.globalAlpha=fade
@@ -266,14 +302,14 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
  c.drawImage(cv,16+(mw-dw)/2,y,dw,dh)
  }
  const overlayY=plan.show?(tall?170:98):86
- if(s.speed<1){box(20,overlayY,94,34,'#163945');text('0.5×',43,overlayY+24,21,'#93f1ec')}
+ if(s.speed<1){box(plan.inset?40:20,overlayY,94,34,'#163945');text('0.5×',plan.inset?63:43,overlayY+24,21,'#93f1ec')}
  if($('cFeed').checked){
   let row=0
   for(let i=upper(incidents,e=>e.Tick,tick);i>=0&&row<5;i--){
    const e=incidents[i]
    if(e.Tick<Math.max(stage.Start,tick-feedSeconds*rate,s.a))break
    if(e.Kind!=='kill')continue
-   const x=mw-394-(plan.show&&tall?80:0),top=overlayY+row++*36
+   const x=mw-394-(plan.inset?100:plan.show&&tall?80:0),top=overlayY+row++*36
    box(x,top,400,32,'#07111ef0')
    box(x,top,3,32,e.HS?'#ff8a99':'#8cb9ce')
    text((e.Actor||'—')+'  '+(e.Item||'')+' → '+(e.Target||'—')+(e.HS?'  · HS':''),x+12,top+22,16,e.HS?'#ffabb5':'#eaf5fb',378)
@@ -289,7 +325,7 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
    for(const [i,p] of people.entries()){
     if(!p||teamAt(i,tick)!==side||n>=5)continue
     const ty=top+44+n++*step
-    if(selected===p)box(x+4,ty,w-8,step-2,'#204555')
+    if(subject===p)box(x+4,ty,w-8,step-2,'#204555')
     text(i+1,x+12,ty+step*.63,16,color(side))
     text(p.Name,x+44,ty+step*.63,17,now[i]?'#f0f7ff':'#8fa2b2',w-150)
     text(now[i]?now[i].hp+' HP':'—',x+w-74,ty+step*.63,15,'#bcd3de',70)
@@ -298,10 +334,10 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
   }
  }
  // Only user-selected messages, never the full chat or the draft.
- let bottom=plan.show?(tall?1010:595):tall?(rosterOn?785:1150):642
+ let bottom=plan.inset?945:plan.show?(tall?1010:595):tall?(rosterOn?785:1150):642
  if(caption){
   c.save()
-  const size=tall?24:25,limit=mw-72
+  const size=tall?24:25,limit=plan.inset?500:mw-72
   c.font='600 '+size+'px Arial, sans-serif'
   const lines=['']
   for(const word of caption.text.split(' ')){
@@ -314,8 +350,8 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
     }
    }
   }
-  const h=46+lines.length*31,mid=16+mw/2
-  const w=Math.min(mw-12,Math.max(330,...lines.map(x=>c.measureText(x).width+44)))
+  const h=46+lines.length*31,mid=plan.inset?320:16+mw/2
+  const w=Math.min(plan.inset?550:mw-12,Math.max(330,...lines.map(x=>c.measureText(x).width+44)))
   box(mid-w/2,bottom-h,w,h,'#040c15f2')
   box(mid-w/2,bottom-h,4,h,'#72deda')
   c.textAlign='center'
@@ -340,8 +376,8 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds){
  }
  if(plan.show)return
  box(0,H-(tall?110:60),W,tall?110:60,'#101f2d')
- if(selected&&(rosterOn||stats))text(selected.Name,22,H-(tall?70:24),20,'#8bdde7',260)
- if(stats&&selected)text(tr('Match','Match')+'   K / D / A    '+[selected.K,selected.D,selected.A].join(' / ')+'     HS  '+(selected.K?Math.round(selected.HS*100/selected.K):0)+'%',306,H-(tall?70:24),17,'#e8f2f8',385)
+ if(subject&&(rosterOn||stats))text(subject.Name,22,H-(tall?70:24),20,'#8bdde7',260)
+ if(stats&&subject)text(tr('Match','Match')+'   K / D / A    '+[subject.K,subject.D,subject.A].join(' / ')+'     HS  '+(subject.K?Math.round(subject.HS*100/subject.K):0)+'%',306,H-(tall?70:24),17,'#e8f2f8',385)
  text(withAudio?mode.selectedOptions[0].text:tr('No audio','Utan ljud'),tall?22:737,H-24,17,'#bcd3de',225)
  text((view3?'3D':'2D')+tr(' replay · approximate timing','-replay · ungefärlig tid'),W-300,H-24,16,'#99adbf',285)
 }
@@ -349,18 +385,31 @@ function renderTime(c,plan,seconds,sound){
  const s=plan.parts[Math.max(0,upper(plan.parts,p=>p.at,seconds))]
  tick=Math.min(s.b-.00001,s.a+(seconds-s.at)*rate*s.speed)
  const cue=plan.cues[upper(plan.cues,x=>x.start,seconds)]
- draw(true);paintClip(c,sound,s,plan.quotes,sound&&cue&&seconds<cue.stop?cue:null,plan,seconds)
+ const shot=plan.camera?.apply(s.index,tick)
+ draw(true,shot?.subject);paintClip(c,sound,s,plan.quotes,sound&&cue&&seconds<cue.stop?cue:null,plan,seconds,shot?.subject)
+ if(plan.draft&&!guides.hidden&&$('cGuide').checked){
+  const w=c.canvas.width,h=c.canvas.height,portrait=h>w
+  c.save();c.resetTransform()
+  c.strokeStyle='#ffcf78';c.lineWidth=Math.max(2,w/550);c.setLineDash([12,8])
+  c.strokeRect(w*.05,h*(portrait ? .06 : .05),w*(portrait ? .79 : .90),h*(portrait ? .77 : .90))
+  c.restore()
+ }
+ if(shot&&plan.draft)state.textContent=plan.draftLabel+' · '+shot.label
 }
 function draft(c,plan,pcm,ctx){
  const slider=$('cScrub'),play=$('cPlay')
  $('cTransport').hidden=c.canvas.hidden=false
  slider.max=plan.duration;slider.value=0
+ guides.hidden=!plan.manual
+ $('cGuide').onchange=()=>paint()
  state.textContent=tr('Preview','Förhandsvisning')+' · '+plan.duration.toFixed(2)+' s'+(pcm?'':tr(' · No audio',' · Utan ljud'))+plan.captionInfo
- let pos=0,base=0,frame=0,source=null,buffer=null
+ plan.draftLabel=state.textContent
+ let pos=0,base=0,frame=0,source=null,buffer=null,fail
  if(pcm){buffer=ctx.createBuffer(1,pcm.length,48000);buffer.copyToChannel(pcm,0)}
  const clock=()=>ctx?ctx.currentTime:performance.now()/1000
  function paint(){
-  renderTime(c,plan,pos,!!pcm);slider.value=pos
+  try{renderTime(c,plan,pos,!!pcm)}catch(e){pause();play.onclick=slider.oninput=$('cGuide').onchange=null;guides.hidden=true;draftEnd=null;fail(e);return}
+  slider.value=pos
   $('cTime').textContent=pos.toFixed(1)+' / '+plan.duration.toFixed(1)+' s'
  }
  function pause(){
@@ -370,6 +419,7 @@ function draft(c,plan,pcm,ctx){
  }
  function advance(){
   pos=clamp(clock()-base,0,plan.duration);paint()
+  if(!draftEnd)return
   if(pos>=plan.duration)pause()
   else frame=requestAnimationFrame(advance)
  }
@@ -382,20 +432,27 @@ function draft(c,plan,pcm,ctx){
  }
  play.onclick=()=>frame?pause():start()
  slider.oninput=()=>{pause();pos=+slider.value;paint()}
- return new Promise(resolve=>{
-  draftEnd=()=>{pause();play.onclick=slider.oninput=null;draftEnd=null;resolve()}
+ return new Promise((resolve,reject)=>{
+  fail=reject
+  draftEnd=()=>{pause();play.onclick=slider.oninput=$('cGuide').onchange=null;guides.hidden=true;draftEnd=null;resolve()}
   pause();paint()
  })
 }
 async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs').checked,reviewed=null,evidence=false){
  if(encoding||mapTask)return
  halt();audio.pause();stopFlight()
+ const savedZoom=zoom
  const prevStyle=cv.style.cssText,prevPan=[panX,panY],oldW=cv.clientWidth,oldH=cv.clientHeight
  const restore=tick,list=reportCuts||edits(),plan=planClips(list),{duration}=plan
+ plan.camera=reportCuts?null:clipCameraSession(list);plan.draft=isDraft
  plan.quotes=quotes;plan.cues=[];plan.captionInfo=''
  if(subtitles)plan.spans=[]
  const tall=$('cFormat').value==='tall',size=Number($('cSize').value),fps=parseInt($('cFPS').value)
- const {width,height,bitrate}=clipSpec(size,fps,tall,$('cQuality').value)
+ const {width,height,bitrate:base}=clipSpec(size,fps,tall,$('cQuality').value)
+ plan.manual=!reportCuts
+ plan.inset=plan.manual&&tall&&$('cStyle').value==='show'&&$('cInset').checked
+ const target=plan.manual?+$('cBudget').value:0
+ const {bitrate}=clipBudget(base,duration,target)
  plan.show=!evidence&&$('cStyle').value==='show'
  plan.title=$('cTitle').value.trim().replace(/[\u202a-\u202e\u2066-\u2069]/g,'')
  encoding=true;aborted=false;preview.hidden=saveClip.hidden=$('cDraft').hidden=$('cTransport').hidden=true
@@ -404,6 +461,8 @@ async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs'
  let enc,ctx
  try{
  if(isDraft&&mode.value!=='off'&&!mode.hidden){ctx=new AudioContext();await ctx.resume()}
+ if(plan.camera)await plan.camera.prepare()
+ checkClip()
  let pcm=await mixClip(plan)
  checkClip()
  if(subtitles){
@@ -467,6 +526,7 @@ async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs'
  saveClip.download='DemoCue-'+mapName(data).replace(/[^a-z0-9_-]/gi,'_')+'-'+Math.floor(list[0][0])+'-'+width+'x'+height+'-'+fps+'.mp4'
  state.textContent=tr('Ready','Klart')+' · '+duration.toFixed(2)+' s · '+(sound?sound.codec==='opus'?'Opus':'AAC':tr('No audio in this selection','Inget ljud i urvalet'))
  state.textContent+=plan.captionInfo+' · '+width+'×'+height+' · '+fps+' FPS · '+(movie.size/1e6).toFixed(2)+' MB'
+ if(target&&movie.size>target*1e6)state.textContent+=tr(' · Above target. Try a shorter clip.',' · Över målet. Prova ett kortare klipp.')
  if(plan.cues.length&&sound){
   srtSave.href=URL.createObjectURL(new Blob([cueSrt(plan.cues)],{type:'application/x-subrip;charset=utf-8'}))
   srtSave.download=saveClip.download.replace(/\.mp4$/,'.srt');srtSave.hidden=false
@@ -476,7 +536,7 @@ async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs'
  finally{
  if(enc&&enc.state!=='closed')enc.close()
  if(ctx)ctx.close()
- fixedMap=null;clipDensity=0;cv.style.cssText=prevStyle;[panX,panY]=prevPan;layout();fit(cv)
+ fixedMap=null;clipDensity=0;cv.style.cssText=prevStyle;[panX,panY]=prevPan;zoom=savedZoom;plan.camera?.restore();tick=restore;layout();fit(cv)
  encoding=false;progress.hidden=true;$('cStop').textContent=tr('Close','Stäng');goTo(restore)
  if(aborted)stopClip()
  }

@@ -64,3 +64,51 @@ assert.equal(eco.rows[1][1].enemyBuy,undefined)
 assert.equal(eco.rows[9][1].money,undefined)
 assert.equal(analyze({...rec,Economy:[sample(9,10),sample(30,10)]},[r],players).rows[0][0].teamBuy,undefined)
 console.log('Duels, halftime, incomplete samples and estimated buys passed')
+const [intel,timeline]=new Function(code+';return [cueIntel,cueTimeline]')()
+const report=intel(a.rows[4])
+assert.equal(report.kills,1)
+assert.equal(report.clutches[4].length,1)
+assert.equal(report.answered,0)
+assert.equal(intel(a.rows[0]).answered,1)
+assert.deepEqual(a.trades.get(rec.Events[4]).victims,[0,1,2,3])
+assert.equal(intel(b.rows[5]).answered,0)
+const cutoff=analyze({...rec,Events:[kill(155,5,0),kill(205,4,5)]},[r],players)
+assert.equal(cutoff.trades.size,0)
+assert.equal(cutoff.rows[0][0].traded,1)
+const sequence=timeline(a.rows[4][0],[{Tick:1},...rec.Events,{Tick:90,Kind:'plant'},{Tick:201}],a.trades)
+assert.deepEqual(sequence.map(e=>e.tick),[20,30,40,50,60,60,70,80,90,90,100,110,200])
+assert.equal(sequence.filter(e=>e.trade).length,1)
+assert.equal(sequence[5].kind,'clutch')
+assert.equal(intel([]).deaths,0)
+console.log('Round Intelligence passed')
+const [utility,utilitySum]=new Function(code+';return [cueUtility,cueUtilitySummary]')()
+const urec={IDs,Rate:10,Frames:[frame(20),frame(29)],Gear:[[{Tick:15,Utility:7}]],Actions:[
+ {ID:IDs[0],Kind:'throw',Type:'flash',Tick:22},
+ {ID:IDs[0],Kind:'blind',Type:'flash',Relation:'enemy',Target:IDs[6],Amount:300,Tick:24},
+ {ID:IDs[0],Kind:'blind',Type:'flash',Relation:'enemy',Target:IDs[6],Amount:100,Tick:26},
+ {ID:IDs[0],Kind:'blind',Type:'flash',Relation:'team',Target:IDs[3],Tick:26},
+ {ID:IDs[0],Kind:'damage',Relation:'enemy',Type:'fire',Amount:10,Tick:29},
+ {ID:IDs[0],Kind:'damage',Relation:'enemy',Type:'he',Amount:20,Tick:201},
+ {ID:IDs[1],Kind:'throw',Type:'smoke',Tick:25}
+]}
+const reportU=utilitySum(utility(urec,[a.rows[0][0]],0))
+assert.deepEqual(reportU.thrown,{flash:1})
+assert.deepEqual(reportU.damage,{fire:10})
+assert.deepEqual(reportU.flashes.enemy,{hits:2,unique:1,ms:400})
+assert.equal(reportU.flashes.team.ms,null)
+assert.equal(reportU.unused,3)
+assert.equal(utilitySum(utility({...urec,Gear:[]},[a.rows[0][0]],0)).samples,0)
+assert.equal(utilitySum(utility({...urec,Frames:[frame(20)]},[a.rows[0][0]],0)).samples,0)
+console.log('Utility checks passed')
+const [insTotals,insRates,insFiles,insSpread]=new Function(code+';return [cueInsightTotals,cueInsightRates,cueInsightFiles,cueInsightSpread]')()
+const earlier=[{Key:'here',Imported:30,Map:'a',Names:['me 10']},{Key:'newer',Imported:32,Map:'a',Names:['me 10']},{Key:'other',Imported:22,Map:'a',Names:['me 110']},{Key:'valid',Imported:19,Map:'a',Names:['old alias 10']},{Key:'second',Imported:20,Map:'b',Names:['old 10']}]
+assert.deepEqual(insFiles(earlier,earlier[0],'10',false).map(x=>x.Key),['second','valid'])
+assert.deepEqual(insFiles(earlier,earlier[0],'10',true).map(x=>x.Key),['valid'])
+assert.equal(insFiles(earlier,{Key:'missing'},'10',false).length,0)
+const tot=insTotals(a.rows[4])
+assert.equal(insRates([tot]).adr,47.5)
+assert.equal(insRates([tot,{...tot,n:3,dmg:205}]).adr,60)
+assert.equal(insRates([]).hs,null)
+assert.equal(insSpread(a.rows[4]).sd,47.5)
+assert.equal(insSpread(a.rows[4]).ranked[0].dmg,95)
+console.log('Match Insights passed')

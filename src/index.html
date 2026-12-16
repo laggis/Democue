@@ -50,9 +50,9 @@ input::placeholder,textarea::placeholder{color:#999ca0}
 .file{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .tile .score{font-weight:500;white-space:nowrap}
 .tile .tools{justify-content:flex-end;gap:5px}
-.tile button:not(:first-child){font-size:18px;padding:0;width:30px;height:31px;background:none;border-color:transparent}
-.tile button:not(:first-child):hover{background:#393b3e}
-.tile button:last-child:hover{color:#ffac98}
+.tile .tools button:not(:first-child){font-size:18px;padding:0;width:30px;height:31px;background:none;border-color:transparent}
+.tile .tools button:not(:first-child):hover{background:#393b3e}
+.tile .tools button:last-child:hover{color:#ffac98}
 #downloads{max-height:250px;overflow:auto;border-radius:5px;margin:9px 0 13px}
 #downloads .between{border-bottom:1px solid var(--line);padding:10px 15px;gap:18px}
 #downloads span{flex:1;overflow-wrap:anywhere}
@@ -185,7 +185,7 @@ input::placeholder,textarea::placeholder{color:#8697a8}
 .tile .pins{display:flex;gap:8px;align-items:center;color:#bdc9d6}
 .tile .pins svg{color:#8398aa}
 .tile .openMatch{padding:6px 11px;background:#142630;color:#a6e3ed;border-color:#23505c}
-.tile button:not(:first-child):hover{background:#1d3040}
+.tile .tools button:not(:first-child):hover{background:#1d3040}
 #cards>small,#downloads>small{padding:38px 10px}
 #cards>small svg{display:block;color:#7295a7;margin:0 auto 10px}
 .downloadbar{margin-bottom:0;border-radius:8px 8px 0 0}
@@ -252,7 +252,7 @@ aside article{padding:20px}
  #trail svg{flex-shrink:0}
 }
 #brand{font-size:22px;letter-spacing:-.85px;padding:0 3px 0 0}#brand b{font-weight:730}#brand span{color:#77dce4}header small{margin-top:5px}</style><link rel="stylesheet" href="replay.css">
-<header><button id=brand aria-label="DemoCue"><b>Demo<span>Cue</span></b></button><small><a style="color:inherit" href="license" target="_blank" rel="noopener noreferrer" title="Visa licens · GPL-3.0-only">0.27.0 Beta</a></small><nav><button id=navlib class=active><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>Bibliotek</button><button id=favs aria-pressed=false><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>Favoriter</button><button id=navdl><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Hämtade filer</button></nav><button id=settingsButton title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Inställningar</span></button><select id=language aria-label="Språk"><option value=en>English</option><option value=sv selected>Svenska</option></select></header>
+<header><button id=brand aria-label="DemoCue"><b>Demo<span>Cue</span></b></button><small><a style="color:inherit" href="license" target="_blank" rel="noopener noreferrer" title="Visa licens · GPL-3.0-only">0.50.0 Public Beta</a></small><nav><button id=navlib class=active><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>Bibliotek</button><button id=favs aria-pressed=false><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>Favoriter</button><button id=navdl><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Hämtade filer</button></nav><button id=settingsButton title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Inställningar</span></button><select id=language aria-label="Språk"><option value=en>English</option><option value=sv selected>Svenska</option></select></header>
 <main><div id=trail><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg><button id=crumb>DemoCue</button><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><strong id=location>Bibliotek</strong></div><input type=file hidden id=file accept=".dem,.zst,.bz2,.gz">
 <div id=intro><div><h1><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>Demobibliotek</h1><p>Dra hit en CS2-demo · .dem, .dem.zst, .dem.bz2 eller .dem.gz</p></div><button id=open class=primary><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>Lägg till demo</button></div>
 <p id=status role=status></p>
@@ -301,7 +301,7 @@ $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''}
 document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
 document.ondragleave=()=>document.body.classList.remove('drag')
 document.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');loadFile(e.dataTransfer.files[0])}
-async function loadFile(f,endpoint=null,who=null,review=false){
+async function loadFile(f,endpoint=null,who=null,review=false,restore=false,continueReplay=false){
 if(!f||busy||!discard())return
 finder.leave();window.replay.leaveNative();window.replay.halt();busy=true;$('open').disabled=true;$('work').hidden=true;$('gallery').hidden=true;$('intro').hidden=false;$('audio').pause();$('status').textContent='Läser '+f.name+ ' …'
 try{await pending;data=await importUI.load(f,endpoint);let list=Object.values(data.Players).sort((a,b)=>a.Slot-b.Slot)
@@ -309,7 +309,7 @@ if(!list.length)throw Error('Hittade inga spelare i filen.')
 drafts={};$('work').hidden=false;$('intro').hidden=true;$('filename').textContent=data.File;$('saveinfo').textContent='';$('map').textContent=data.Map||'CS2';$('count').textContent='Spelare · '+list.length;$('people').replaceChildren()
 for(const p of list)person(p);scoreboard(list);window.replay.mount()
 $('map').textContent=(data.Map||'CS2').replace(/^de_/,'').toUpperCase()+'  /  '+list.filter(p=>p.Seconds).length+' röstspår'
-$('search').value='';select(data.Players[who]||list.find(p=>p.Seconds)||list[0]);if(review)$('vsOpen').click();if(data.Reused)$('filename').textContent+=' · '+('Sparad analys återanvänd');$('status').textContent=data.Skipped?data.Skipped+' ljudpaket kunde inte läsas.':''
+$('search').value='';select(data.Players[who]||(!window.deviceOptions.Custom.ForgetPlayer&&data.Players[data.View?.Player])||list.find(p=>p.Seconds)||list[0]);window.replay.resume(!!(who||review)&&!restore);if(continueReplay&&data.Replay?.Frames?.length)window.replay.openView('replay');if(review)$('vsOpen').click();if(data.Reused)$('filename').textContent+=' · '+('Sparad analys återanvänd');$('status').textContent=data.Skipped?data.Skipped+' ljudpaket kunde inte läsas.':''
 }catch(e){$('gallery').hidden=!!selected;if(selected){$('work').hidden=false;$('intro').hidden=true};$('status').textContent=importUI.message(e)}finally{busy=false;$('open').disabled=false;navState();window.scrollTo(0,0)}}
 function select(p){if(selected===p)return; if(selected)selected.pos=audio.currentTime;
 selected?.scoreRow.classList.remove('chosen');p.scoreRow.classList.add('chosen');selected?.btn.classList.remove('active');selected=p;p.btn.classList.add('active')
@@ -344,7 +344,7 @@ function person(p){
  $('people').append(row)
 }
 async function startTrack(p){
- let id=++loadId;cancelAnimationFrame(frame);pcm=peaks=drag=currentMark=null;looping=false;rangeStart=0
+ releaseTrack();let id=++loadId;cancelAnimationFrame(frame);pcm=peaks=drag=currentMark=null;looping=false;rangeStart=0
  $('play').textContent='▶ Spela';audio.pause();audio.removeAttribute('src');audio.load()
  $('listen').hidden=!p.Seconds;$('silent').hidden=!!p.Seconds
  if(!p.Seconds)return
@@ -355,7 +355,8 @@ async function startTrack(p){
  audio.playbackRate=Number($('speed').value);audio.currentTime=p.pos
  $('note').textContent='Beräknar vågform …';marks();pins();controls();paint()
  try{
- let res=await fetch('voice/'+p.ID+'?key='+data.Key);if(!res.ok)throw Error()
+ trackRequest=new AbortController()
+ let res=await fetch('voice/'+p.ID+'?key='+data.Key,{signal:trackRequest.signal});if(!res.ok)throw Error()
  let bytes=await res.arrayBuffer();if(id!==loadId)return
  let buffer=await new OfflineAudioContext(1,1,24000).decodeAudioData(bytes)
  if(id!==loadId)return
@@ -386,10 +387,7 @@ function paint(){
  ctx.font='11px monospace'
  for(let i=0;i<5;i++){let a=w*i/5;ctx.fillStyle='#1c303e';ctx.fillRect(a,19,1,h);ctx.fillStyle='#adb0b3';ctx.fillText(stamp(rangeStart+rangeLen*i/5),a+4,14)}
  if(c){ctx.fillStyle='#49bcc43b';ctx.fillRect(x(c[0]),19,x(c[1])-x(c[0]),h-19)}
- if(peaks){for(let i=0;i<w;i+=3){
- let lo=Math.floor((rangeStart+i*rangeLen/w)*200),hi=Math.min(peaks.length,Math.ceil((rangeStart+(i+3)*rangeLen/w)*200)),v=0
- for(let j=lo;j<hi;j++)v=Math.max(v,peaks[j])
- let a=Math.max(1,53*Math.sqrt(v));ctx.fillStyle=i<x(t)?'#61d6df':'#50728c';ctx.fillRect(i,79-a,2,a*2)}}
+ if(peaks)drawWave(ctx,peaks,rangeStart,rangeLen,w,x(t))
  window.replay?.paintFlags(ctx,x,w,h)
  for(let m of selected.Marks){if(x(m.Offset)>=0&&x(m.Offset)<=w){ctx.fillStyle='#67ddea';ctx.fillRect(x(m.Offset),h-7,2,7)}}
  for(let v of selected.pins){ctx.fillStyle='#ffd377';ctx.fillRect(x(v),20,2,h-20)}
@@ -448,11 +446,18 @@ function marks(){
  $('segments').textContent='Avsnitt · '+n;currentMark=null;paint()
 }
 $('round').onchange=marks
-document.addEventListener('click',e=>{if(e.detail&&!e.target.closest('#configDialog')&&e.target.closest('button'))e.target.closest('button').blur()})
+document.addEventListener('click',e=>{if(e.detail&&!e.target.closest('#configDialog,.ptPoint')&&e.target.closest('button'))e.target.closest('button').blur()})
 let catalog=[],starOnly=false,pending=Promise.resolve()
 async function api(action,body=null){
+ const fast=action.startsWith('open?')
+ if(fast)action+='&fast=1'
  let res=await fetch(action,{method:'POST',headers:{'X-DemoCue':'1'},body})
- if(!res.ok)throw Error(await res.text());return res.json()
+ if(!res.ok)throw Error(await res.text());const out=await res.json()
+ if(fast&&out?.saved){
+  if(out.saved.Key!==new URLSearchParams(action.split('?')[1]).get('key'))throw Error('Invalid saved match')
+  return Object.assign(out.saved,out.state)
+ }
+ return out
 }
 function problem(e){$('status').textContent='Fel · '+e.message}
 const mb=n=>n<104858?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'
@@ -461,9 +466,9 @@ const score=m=>m.CT+m.T?'CT '+m.CT+'  –  '+m.T+' T':'—'
 function actionButton(label,fn){
  let b=el('button',label);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){problem(e)}finally{b.disabled=false}};return b
 }
-function art(m){
- const name=mapName(m),c=document.createElement('canvas');c.width=640;c.height=200
- const g=c.getContext('2d'),n=[...name].reduce((a,b)=>a+b.charCodeAt(0),0)
+function art(m,full=false){
+ const name=mapName(m),c=document.createElement('canvas');c.width=full?640:256;c.height=full?200:80
+ const g=c.getContext('2d');if(!full)g.scale(.4,.4);const n=[...name].reduce((a,b)=>a+b.charCodeAt(0),0)
  const desert=/DUST|MIRAGE|ANUBIS/.test(name),town=/INFERNO|ITALY|OFFICE/.test(name),jungle=/ANCIENT|AZTEC/.test(name)
  const [sky,light,back,front]=desert?['#bc694b','#ffcf8a','#a45645','#4b3040']:town?['#635283','#ffa583','#85445b','#302b46']:jungle?['#28888a','#c7e9b9','#32716a','#123943']:['#235479','#95cfea','#376184','#102d49']
  const grad=g.createLinearGradient(0,0,0,200);grad.addColorStop(0,sky);grad.addColorStop(1,light);g.fillStyle=grad;g.fillRect(0,0,640,200)
@@ -496,22 +501,44 @@ function art(m){
  for(let i=0;i<7;i++){let x=i*104-38,y=125+(n*i)%36;rect(x,y,76,80,front);rect(x,y,76,3,back)}
  return c
 }
+let libPage=0,libQuery=''
 function render(){
  let box=$('cards'),q=$('find').value.trim().toLowerCase();box.replaceChildren()
- let filter=$('mapFilter'),chosen=filter.value
- filter.length=1
- for(let name of [...new Set(catalog.map(mapName))].sort())filter.add(new Option(name,name))
- filter.value=[...filter.options].some(o=>o.value===chosen)?chosen:''
- let items=catalog.filter(i=>(!filter.value||mapName(i)===filter.value)&&(!starOnly||i.Star)&&[i.File,i.Map,...i.Names].some(v=>v.toLowerCase().includes(q)))
+ const filter=$('mapFilter'),advanced=smartLibrary.update(),map=filter.value
+ let items=catalog.filter(i=>(!starOnly||i.Star)&&(!map||mapName(i)===map)&&smartLibrary.contains(i,q)&&smartLibrary.matches(i))
  const countPins=i=>Object.values(i.Pins||{}).flat().length
  let sorting=$('order').value
+ const query=JSON.stringify([q,filter.value,sorting,starOnly,advanced])
+ if(query!==libQuery){libPage=0;libQuery=query}
  if(sorting==='old')items.reverse()
  if(sorting==='map')items.sort((a,b)=>mapName(a).localeCompare(mapName(b)))
  if(sorting==='pins')items.sort((a,b)=>countPins(b)-countPins(a))
  $('space').textContent=items.length+(items.length===1?' match · ':' matcher · ')+mb(items.reduce((s,i)=>s+i.Size,0))
  if(!items.length)box.append(el('small',catalog.length?'Inga träffar.':'Dina importerade matcher visas här.'))
  if(!items.length){let tpl=document.createElement('template');tpl.innerHTML='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>';box.firstChild.prepend(tpl.content)}
- for(let i of items){
+ if(!catalog.length&&!starOnly&&!downloadOnly&&$('helpOpen'))box.firstChild.append(actionButton(document.documentElement.lang==='sv'?'Kom igång':'Get started',()=>$('helpOpen').click()))
+ const recent=$('recentMatches')||el('div','')
+ recent.id='recentMatches';$('filters').before(recent);recent.replaceChildren()
+ const se=document.documentElement.lang==='sv'
+ const visits=items.filter(f=>f.Opened).sort((a,b)=>b.Opened-a.Opened).slice(0,3)
+ recent.hidden=!!(window.deviceOptions.Custom.HideRecent||downloadOnly||starOnly||q||filter.value||!visits.length)
+ if(!recent.hidden){
+  recent.append(el('b',se?'Senast öppnade':'Recently opened'))
+  for(const f of visits){
+   const b=actionButton('',()=>loadFile({name:f.File},'open?key='+f.Key))
+   b.title=f.File;b.append(el('b',mapName(f)+'  ·  '+score(f)),el('small',f.File));recent.append(b)
+  }
+ }
+ const sizePerPage=window.deviceOptions.Custom.PageSize||24,pages=Math.ceil(items.length/sizePerPage)
+ libPage=Math.max(0,Math.min(libPage,pages-1))
+ const pager=$('libPager')||el('div','');pager.id='libPager';box.after(pager);pager.replaceChildren();pager.hidden=pages<=1||downloadOnly
+ if(pages>1){
+  const turn=d=>{libPage+=d;render();$('filters').scrollIntoView({block:'start'})}
+  const prev=actionButton(se?'‹ Föregående':'‹ Previous',()=>turn(-1)),next=actionButton(se?'Nästa ›':'Next ›',()=>turn(1))
+  prev.disabled=!libPage;next.disabled=libPage===pages-1
+  pager.append(prev,el('span',(libPage*sizePerPage+1)+'–'+Math.min(items.length,(libPage+1)*sizePerPage)+' / '+items.length),next)
+ }
+ for(let i of items.slice(libPage*sizePerPage,(libPage+1)*sizePerPage)){
  let card=el('article','');card.className='tile';let first=el('div','');first.className='first'
  let details=el('div','');details.className='details'
  let file=el('small',i.File);file.className='file';file.title=i.File
@@ -526,18 +553,42 @@ function render(){
  let op=actionButton('Öppna',()=>loadFile({name:i.File},'open?key='+i.Key));op.className='openMatch';op.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>')
  let star=actionButton(i.Star?'★':'☆',async()=>{let s=await api('star?key='+i.Key);i.Star=s.Star;render()});star.title='Favorit';if(i.Star)star.className='gold'
  let del=actionButton('×',async()=>{if(confirm('Radera analys, ljudspår, anteckningar och bokmärken för '+i.File+'?')){await api('remove?key='+i.Key);await refresh()}});del.title='Ta bort match'
- tools.append(op,star,del);first.onclick=()=>op.click();card.append(first,result,date,pins,size,tools);box.append(card)}
+ tools.append(op);smartLibrary.decorate(i,details,tools);tools.append(star,del);first.onclick=()=>op.click();card.append(first,result,date,pins,size,tools);box.append(card)}
 }
-async function refresh(auto=false){
- if(busy||$('gallery').hidden)return
- let idx=await api('index');if(busy||$('gallery').hidden)return
- if(!auto||JSON.stringify(catalog)!==JSON.stringify(idx.Items||[])){catalog=idx.Items||[];render()}
+let scanTimer,lastDownloads,refreshVersion=0,scanning=false
+const scanButton=actionButton(document.documentElement.lang==='sv'?'Sök efter demos':'Scan for demos',async()=>{
+ scanButton.disabled=true
+ try{await refresh(false,true)}catch(e){problem(e)}finally{scanButton.disabled=false}
+})
+scanButton.id='scanNow'
+$('scan').after(scanButton)
+function scheduleScan(){
+ scanButton.hidden=!window.deviceOptions.Custom.ManualScan
+ clearInterval(scanTimer)
+ if(!window.deviceOptions.Custom.ManualScan)scanTimer=setInterval(()=>{if(!document.hidden)refresh(true).catch(problem)},(window.deviceOptions.Custom.ScanSeconds||15)*1000)
+}
+async function refresh(auto=false,manual=false){
+ if(busy||$('gallery').hidden||(auto&&scanning))return
+ const scan=manual||!window.deviceOptions.Custom.ManualScan,token=++refreshVersion
+ let idx
+ scanning=true
+ try{idx=await api(scan?'index?scan=1':'index')}
+ catch(err){if(token===refreshVersion&&!busy&&!$('gallery').hidden)throw err;return}
+ finally{if(token===refreshVersion)scanning=false}
+ if(token!==refreshVersion||busy||$('gallery').hidden)return
+ smartLibrary.setSources(idx.Sources);if(!auto||JSON.stringify(catalog)!==JSON.stringify(idx.Items||[])){catalog=idx.Items||[];render()}
+ const stamp=JSON.stringify([scan,idx.Downloads,idx.Sources,idx.Folder,idx.Unavailable,window.deviceOptions.Custom])
+ if(auto&&lastDownloads===stamp)return
+ lastDownloads=stamp
  let downloads=$('downloads');downloads.replaceChildren()
+ if(!scan)return
+ for(const path of idx.Unavailable||[])if(idx.Folder)downloads.append(el('small','Mapp ej tillgänglig · '+path))
  for(let f of idx.Downloads||[]){
  let row=el('div','');row.className='between'
- row.append(el('span',f.Name),el('small',mb(f.Size)),actionButton('Importera',()=>loadFile({name:f.Name},'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date)));
+ const label=el('span',f.Name);if(window.deviceOptions.Custom.ExtraFolders?.length){const sub=el('small',f.Directory);sub.style.display='block';label.append(sub)}
+ row.append(label,el('small',mb(f.Size)),actionButton('Importera',()=>loadFile({name:f.Name},'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date+'&source='+f.Source)));
  if(!window.deviceOptions.Custom.Hidden?.speech){
- const review=actionButton('Importera och välj röst',()=>loadFile({name:f.Name},'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date,null,true))
+ const review=actionButton('Importera och välj röst',()=>loadFile({name:f.Name},'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date+'&source='+f.Source,null,true))
  review.className='vsImport';row.append(review)}
  downloads.append(row)}
  if(!downloads.childElementCount)downloads.append(el('small',idx.Folder?'Inga demofiler hittades.':'Mappen är inte tillgänglig. Välj en fil manuellt.'))
@@ -546,6 +597,7 @@ $('find').oninput=render
 let downloadOnly=false
 function navState(){
  $('navdl').classList.toggle('active',downloadOnly); document.querySelector('#intro h1').lastChild.textContent=downloadOnly?$('navdl').textContent:(document.documentElement.lang==='sv'?'Demobibliotek':'Demo library')
+ if($('playerTools'))$('playerTools').hidden=downloadOnly
  $('filters').hidden=$('cards').hidden=document.querySelector('.labels').hidden=downloadOnly
 
  $('navlib').classList.toggle('active',!starOnly&&!downloadOnly)
@@ -564,7 +616,7 @@ async function go(where){
 }
 for(let id of ['favs','navlib','navdl','crumb'])$(id).onclick=()=>go(id).catch(problem)
 $('mapFilter').onchange=$('order').onchange=render
-$('reload').onclick=async()=>{let b=$('reload');b.disabled=true;try{await refresh()}catch(e){problem(e)}finally{setTimeout(()=>b.disabled=false,350)}}
+$('reload').onclick=async()=>{let b=$('reload');b.disabled=true;try{await refresh(false,true)}catch(e){problem(e)}finally{setTimeout(()=>b.disabled=false,350)}}
 function storePins(){
  let key=data.Key, id=selected.ID, body=JSON.stringify(selected.pins)
  $('saveinfo').textContent='Sparar …'
@@ -585,7 +637,7 @@ function scoreboard(list){
 function discard(){return !Object.values(drafts).some(d=>(d.text||d.video||d.rows?.length||d.extra?.length||d.context||d.reason)&&!window.replay.report.saved(d))||confirm('Osparade rapportändringar försvinner. Fortsätta?')}
 async function home(){
  if(busy||!discard())return
- window.replay.reset();audio.pause();audio.removeAttribute('src');audio.load();loadId++;selected=data=pcm=peaks=null;drafts={}
+ window.replay.reset();audio.pause();audio.removeAttribute('src');audio.load();releaseTrack();loadId++;selected=data=pcm=peaks=null;drafts={}
  $('work').hidden=true;$('gallery').hidden=$('intro').hidden=false;$('status').textContent='';navState();window.scrollTo(0,0);await pending;await refresh()
 }
 $('brand').onclick=$('navlib').onclick;$('home').onclick=()=>home().catch(problem)
@@ -594,10 +646,10 @@ $('language').onchange=async e=>{
  if(busy||!discard()){e.target.value=document.documentElement.lang;return}
  prefs.Lang=e.target.value;await saveSettings();location.search='?lang='+e.target.value+(selected?'&key='+data.Key+'&id='+selected.ID:'')
 }
-setInterval(()=>{if(!document.hidden)refresh(true).catch(problem)},15000)
-</script><script src="import.js"></script><script src="history.js"></script><script src="finder.js"></script><script src="replay.js"></script><script>
+scheduleScan()
+</script><script src="smart.js"></script><script src="import.js"></script><script src="history.js"></script><script src="finder.js"></script><script src="replay.js"></script><script>
 let initial=new URLSearchParams(location.search)
 if(location.search||location.hash)history.replaceState(null,'','/')
-if(initial.get('key'))loadFile({name:''},'open?key='+encodeURIComponent(initial.get('key')),initial.get('id'))
+if(initial.get('key'))loadFile({name:''},'open?key='+encodeURIComponent(initial.get('key')),initial.get('id'),false,true)
 else refresh().catch(problem)
 </script></html>

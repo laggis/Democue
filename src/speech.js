@@ -58,13 +58,13 @@ function speechMap(lines,part,rate){
 }
 // Voice-track gaps are compressed. Include nearby recordings only inside the
 // requested demo-time window, without jumping into a distant conversation.
-function speechWindow(p,row,hz,context){
+function speechWindow(p,row,hz,context,pad=5){
  const list=p.Marks,i=row.mark,m=list[i]
  const end=k=>list[k+1]?.Offset??p.Seconds
- let lo=Math.max(m.Offset,row.offset-(context?5:.25)),hi=Math.min(end(i),row.finish+(context?5:.3))
+ let lo=Math.max(m.Offset,row.offset-(context?pad:.25)),hi=Math.min(end(i),row.finish+(context?pad:.3))
  if(context){
   const t=m.Tick/hz+row.offset-m.Offset
-  const left=t-5,right=t+row.finish-row.offset+5
+  const left=t-pad,right=t+row.finish-row.offset+pad
   for(let k=i-1;k>=0;k--){
    const prev=list[k],start=prev.Tick/hz
    if(prev.Round!==m.Round||prev.Tick>list[k+1].Tick||start+end(k)-prev.Offset<=left)break
@@ -77,6 +77,32 @@ function speechWindow(p,row,hz,context){
   }
  }
  return [lo,hi]
+}
+function quickContext(rows,row,hz,pad){
+ // Bound both the match timeline and original recording order across resets.
+ const nearby=[row],i=rows.indexOf(row)
+ if(i<0)return nearby
+ for(const step of [-1,1]){
+  let prev=row
+  for(let n=i+step;n>=0&&n<rows.length;n+=step){
+   const r=rows[n]
+   if(r.round!==row.round||(r.tick-prev.tick)*step<0||r.multiple)break
+   const gap=step<0?(row.tick-r.tick)/hz-(r.finish-r.offset):(r.tick-row.tick)/hz-(row.finish-row.offset)
+   if(gap>=pad)break
+   if(!r.dismissed)nearby.push(r)
+   prev=r
+  }
+ }
+ return nearby.sort((a,b)=>a.offset-b.offset)
+}
+function speechSamples(raw,start,size){
+ const out=new Int16Array(Math.max(17600,size))
+ let audible=false
+ for(let j=0;j<size;j++){
+  out[j]=Math.round(Math.max(-1,Math.min(1,raw[start+j]))*32767)
+  if(out[j])audible=true
+ }
+ return audible?out:null
 }
 function voiceWords(s){
  return s.normalize('NFKC').toLowerCase().replace(/['’]/gu,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
@@ -94,6 +120,45 @@ function voiceRules(extra){
 function voiceHits(text,rules){
  const line=' '+voiceWords(text)+' '
  return rules.filter(([,terms])=>terms.some(t=>line.includes(' '+t+' '))).map(([k])=>k)
+}
+// Use a single roster across side switches. Never mix starting and final sides.
+function voiceTeams(match){
+ const rec=match.Replay,players=Object.values(match.Players),sides=new Map()
+ const first=rec?.Rounds?.findLast(r=>r.Num===1&&r.Live>0&&r.End>r.Live)
+ if(first)for(const f of rec.Frames||[]){
+  if(f[0]<first.Start)continue
+  if(f[0]>first.End)break
+  for(let i=1;i+6<f.length;i+=7){
+   const id=rec.IDs?.[f[i]],side=f[i+4]
+   if(id&&(side===2||side===3)&&!sides.has(id))sides.set(id,side)
+  }
+ }
+ const starting=[...sides.values()].includes(2)&&[...sides.values()].includes(3)
+ if(!starting)return {starting:false,sides:new Map(players.map(p=>[p.ID,p.Side]))}
+ // Infer later arrivals only when all known players agree on the mapping.
+ const orientation=new Set(players.filter(p=>sides.has(p.ID)&&[2,3].includes(p.Side)).map(p=>p.Side===sides.get(p.ID)))
+ if(orientation.size===1)for(const p of players){
+  if(!sides.has(p.ID)&&[2,3].includes(p.Side))sides.set(p.ID,orientation.has(true)?p.Side:5-p.Side)
+ }
+ return {starting,sides}
+}
+function voiceScope(list,key,sides,me,selectedIDs,exclude){
+ return list.filter(p=>{
+  if(exclude&&me&&p.ID===me)return false
+  if(key==='all')return true
+  if(key==='custom')return selectedIDs.has(p.ID)
+  const side=sides?sides.get(p.ID):p.Side
+  if(key==='ct'||key==='t')return side===(key==='ct'?3:2)
+  if(key==='mine'||key==='other'){
+   const own=sides.get(me)
+   return [2,3].includes(own)&&side===(key==='mine'?own:5-own)
+  }
+  return p.ID===key
+ })
+}
+function voiceMissing(p,item,accept){
+ if(item&&!item.covered)return []
+ return p.Marks.map((m,i)=>i).filter(i=>accept(p.Marks[i].Round)&&!item?.covered.has(i))
 }
 const speechUI=(()=>{
  const box=el('details','')
@@ -128,11 +193,19 @@ const speechUI=(()=>{
  <label>${tr('Speech language','Talat språk')} <select id=vsLang></select></label>
  <button id=vsGo class=primary>${tr('Start review','Starta granskning')}</button>
  <button id=vsStop hidden>${tr('Cancel','Avbryt')}</button></div>
+ <div class=spBar id=vsLimits>
+ <label>${tr('From round','Från runda')} <select id=vsFrom></select></label>
+ <label>${tr('To round','Till runda')} <select id=vsTo></select></label>
+ <label><input id=vsExclude type=checkbox> ${tr('Exclude myself','Uteslut mig')}</label>
+ <small id=vsIdentity></small></div>
+ <div id=vsChoices hidden></div>
+ <small hidden id=vsRoster aria-live=polite style="overflow-wrap:anywhere"></small>
  <div class=spBar>
  <input id=vsWords type=search autocomplete=off maxlength=400 placeholder="${tr('Extra words or phrases, comma separated','Egna ord eller fraser, separera med komma')}">
  <select id=vsFilter aria-label="${tr('Category','Kategori')}"></select></div>
  <progress id=vsProgress hidden></progress><small id=vsStatus role=status></small><small id=vsMissing></small>
  <label id=vaHidden hidden><input type=checkbox id=vaShow> ${tr('Show dismissed','Visa avfärdade')} <small id=vaCount></small></label>
+ <div id=vsSummary hidden></div>
  <div id=vsRows></div></div></details>`
  $('vaShow').onchange=()=>{limit=40;drawHits()}
  const cats={all:tr('All matches','Alla träffar'),threat:tr('Threats or self-harm','Hot eller självskada'),slur:tr('Slurs','Skällsord'),sexual:tr('Sexual language','Sexuellt språk'),insult:tr('Insults','Förolämpningar'),custom:tr('My terms','Mina sökord')}
@@ -141,7 +214,22 @@ const speechUI=(()=>{
  let batch=null,activeMatch=null,limit=40
  const tracks=()=>Object.values(data?.Players||{}).filter(p=>p.Seconds>0&&p.Marks?.length)
  const picker=$('vsPlayer')
- const scope=()=>tracks().filter(p=>picker.value==='all'||p.ID===picker.value)
+ let teams,me='',manual=new Set()
+ const exclude=$('vsExclude'),from=$('vsFrom'),to=$('vsTo')
+ const accepts=r=>(!from.value||r>=+from.value)&&(!to.value||r<=+to.value)
+ const members=key=>voiceScope(tracks(),key,teams?.sides,me,manual,exclude.checked)
+ const scope=()=>members(picker.value).filter(p=>p.Marks.some(m=>accepts(m.Round)))
+ const playerLabel=p=>p.Name+(tracks().some(v=>v!==p&&v.Name===p.Name)?' · '+p.ID:'')
+ function setBounds(changed){
+  if(+from.value>+to.value&&to.value){
+   if(changed===from)to.value=from.value
+   else from.value=to.value
+  }
+  chooseScope()
+ }
+ from.onchange=()=>setBounds(from)
+ to.onchange=()=>setBounds(to)
+ exclude.onchange=chooseScope
  choose.onclick=()=>{
   if(scan.hidden)return
   matchViews.open('review',false)
@@ -151,9 +239,19 @@ const speechUI=(()=>{
   else picker.focus({preventScroll:true})
  }
  function chooseScope(){
+  const group=['ct','t','mine','other','custom','all'].includes(picker.value)
+  const roster=$('vsRoster'),subset=scope()
+  $('vsChoices').hidden=picker.value!=='custom'
+  for(const input of $('vsChoices').querySelectorAll('input')){
+   input.disabled=exclude.checked&&input.value===me
+   input.checked=!input.disabled&&manual.has(input.value)
+  }
+  roster.hidden=!group
+  roster.textContent=group&&subset.length?subset.length+(subset.length===1?tr(' voice',' röst'):tr(' voices',' röster'))+' · '+subset.map(playerLabel).join(', '):''
   limit=40;$('vsProgress').hidden=true;$('vsMissing').textContent=''
   $('vsStatus').textContent=!tracks().length?tr('No recorded voices.','Inga inspelade röster.'):
-   !picker.value?tr('Choose one player or all voices. Nothing starts until you press Start review.','Välj en spelare eller alla röster. Inget startar förrän du trycker på Starta granskning.'):''
+   picker.value&&!subset.length?tr('No voices selected with audio in this range.','Inga valda röster med ljud i intervallet.'):
+   !picker.value?tr('Choose a player, a team or all voices. Nothing starts until you press Start review.','Välj en spelare, ett lag eller alla röster. Inget startar förrän du trycker på Starta granskning.'):''
   locks();drawHits()
  }
  picker.onchange=chooseScope
@@ -164,10 +262,10 @@ const speechUI=(()=>{
  function updateFlags(){
   flagPlayer=selected
   ranges=[]
-  if(selected&&!scan.hidden&&(!picker.value||picker.value==='all'||picker.value===String(selected.ID))){
+  if(selected&&!scan.hidden&&(!picker.value||scope().includes(selected))){
    const rules=voiceRules($('vsWords').value),kind=$('vsFilter').value
    for(const row of cache.get(selected)?.rows||[]){
-    if(row.dismissed)continue
+    if(row.dismissed||!accepts(row.round))continue
     const found=voiceHits(row.caption??row.text,rules)
     if(found.length&&(kind==='all'||found.includes(kind)))ranges.push(row)
    }
@@ -201,14 +299,31 @@ const speechUI=(()=>{
   const subset=scope(),ready=subset.filter(p=>cache.has(p))
   let hidden=0
   for(const p of ready)for(const row of cache.get(p).rows){
+   if(!accepts(row.round))continue
    if(row.dismissed){hidden++;if(!$('vaShow').checked)continue}
    const text=row.caption??row.text,found=voiceHits(text,rules)
    if(found.length&&(kind==='all'||found.includes(kind)))hits.push({p,row,text,found})
   }
   $('vaHidden').hidden=!hidden;$('vaCount').textContent='('+hidden+')'
   hits.sort((a,b)=>a.row.tick-b.row.tick)
+  function summary(){
+   const panel=$('vsSummary')
+   panel.replaceChildren();panel.hidden=!ready.length
+   if(panel.hidden)return
+   const head=el('div','')
+   for(const name of [tr('Player','Spelare'),tr('Possible matches','Möjliga träffar'),tr('Reviewed','Granskade')])head.append(el('small',name))
+   panel.append(head)
+   for(const p of subset){
+    const lines=hits.filter(h=>h.p===p),item=cache.get(p)
+    const complete=item&&!item.partial&&!voiceMissing(p,item,accepts).length
+    const row=el('div','')
+    row.append(el('span',playerLabel(p)),el('b',(!item?'—':lines.length+(complete?'':tr(' · Partial',' · Delvis')))),el('span',item?lines.filter(h=>h.row.reviewed).length+' / '+lines.length:'—'))
+    panel.append(row)
+   }
+  }
+  summary()
   const list=$('vsRows');list.replaceChildren()
-  const target=picker.value?picker.selectedOptions[0].text:tracks().length+tr(' voice tracks',' röstspår')
+  const target=picker.value==='custom'?tr('Selected players','Valda spelare')+' ('+subset.length+')':picker.value?picker.selectedOptions[0].text.replace(/\(\d+\)$/, '('+subset.length+')'):tracks().length+tr(' voice tracks',' röstspår')
   $('vsTotal').textContent=target+(ready.length?' · '+hits.length+tr(' possible matches',' möjliga träffar'):'')
   if(ready.length&&!hits.length)list.append(el('small',tr('No matches in the available transcripts for this filter.','Inga träffar i tillgängliga utskrifter med det här filtret.')))
   for(const {p,row,text,found} of hits.slice(0,limit)){
@@ -226,35 +341,72 @@ const speechUI=(()=>{
    dismiss.title=tr('Hide this match in Voice review only. Existing drafts and transcript stay unchanged.','Dölj bara i Röstgranskning. Utkast och utskrift ändras inte.')
    dismiss.onclick=()=>{row.dismissed=!row.dismissed;drawHits()}
    if(row.dismissed)desc.append(el('small',tr('Dismissed','Avfärdad')))
-   line.append(listen,desc,accuracy(p,row,desc),open,dismiss,csButtons(row.tick));list.append(line)
+   const label=el('label',''),seen=document.createElement('input')
+   seen.type='checkbox';seen.checked=!!row.reviewed
+   seen.onchange=()=>{row.reviewed=seen.checked;summary()}
+   label.append(seen,tr(' Reviewed',' Granskad'))
+   line.append(listen,desc,accuracy(p,row,desc),open,label)
+   if(!row.dismissed&&!row.multiple&&!window.deviceOptions.Custom.Hidden?.report){
+    const btn=el('button',tr('Quick report','Snabbrapport'))
+    btn.className='qrOpen';btn.onclick=()=>quickOpen(p,row);line.append(btn)
+   }
+   line.append(dismiss,csButtons(row.tick));list.append(line)
   }
   if(hits.length>limit){const more=el('button',tr('Show more','Visa fler'));more.onclick=()=>{limit+=40;drawHits()};list.append(more)}
  }
  function locks(){
   for(const b of document.querySelectorAll('.vaCheck'))b.disabled=!!batch||!!task||!!checking&&b.textContent!==tr('Cancel check','Avbryt kontroll')
   $('vsGo').disabled=!!checking||!!task||!scope().length
+  for(const input of [from,to,...$('vsChoices').querySelectorAll('input')])input.disabled=!!batch||(input.type==='checkbox'&&exclude.checked&&input.value===me)
+  exclude.disabled=!!batch||!me
   picker.disabled=!!batch||!tracks().length
   $('vsGo').textContent=picker.value==='all'?tr('Scan all voices','Granska alla röster'):tr('Start review','Starta granskning')
   $('vsGo').hidden=$('vsLang').disabled=!!batch;$('spRun').disabled=!!batch||!!checking
   $('vsStop').hidden=!batch;$('spClear').disabled=!!batch||!!checking
  }
  function stopScan(){
-  batch?.abort();batch=null;locks()
+  batch?.abort();batch=null;locks();if(qr)$('qrCheck').disabled=!!checking
  }
  function scanSettings(){
   const hide=!!window.deviceOptions.Custom.Hidden?.speech
   choose.hidden=scan.hidden=hide
+  if(hide||window.deviceOptions.Custom.Hidden?.report)endQuick()
   if(hide){stopCheck();stopScan();$('vsDetails').open=false}
+  if(data&&activeMatch===data&&me!==profileID()){stopScan();activeMatch=null;initScan()}
+ }
+ function profileID(){
+  const id=window.deviceOptions.Custom.MyID
+  return id&&data?.Players?.[id]?id:''
  }
  function initScan(){
   scanSettings()
   if(data&&activeMatch!==data){
-   activeMatch=data
+   activeMatch=data;teams=voiceTeams(data);me=profileID();manual=new Set()
+   exclude.checked=false
+   $('vsIdentity').textContent=me?data.Players[me].Name:tr('My team and exclusion need a matching SteamID64 in Settings.','Mitt lag och uteslutning kräver ett matchande SteamID64 i Inställningar.')
+   const max=Math.max(1,...(data.Replay?.Rounds||[]).map(r=>r.Num),...tracks().flatMap(p=>p.Marks.map(m=>m.Round)))
+   for(const box of [from,to]){
+    box.replaceChildren(new Option(tr('Any','Alla'),''))
+    for(let i=1;i<=Math.min(max,500);i++)box.add(new Option('R'+i,i))
+   }
+   $('vsChoices').replaceChildren()
    const list=tracks().sort((a,b)=>a.Slot-b.Slot)
    picker.replaceChildren(new Option(tr('Choose voice…','Välj röst…'),''))
    picker.options[0].disabled=true
    if(list.length)picker.add(new Option(tr('All voices','Alla röster')+' ('+list.length+')','all'))
+   if(list.length)picker.add(new Option(tr('Select several players…','Välj flera spelare…'),'custom'))
+   for(const key of ['mine','other','ct','t']){
+    const count=members(key).length
+    if(!count)continue
+    const label=key==='mine'?tr('My team','Mitt lag'):key==='other'?tr('Enemy team','Motståndarlaget'):
+     (teams.starting?tr('Started as ','Började som '):tr('Match stats · ','Matchstatistik · '))+key.toUpperCase()
+    picker.add(new Option(label+' ('+count+')',key))
+   }
    for(const p of list){
+    const label=el('label',''),input=document.createElement('input')
+    input.type='checkbox';input.value=p.ID
+    input.onchange=()=>{if(input.checked)manual.add(p.ID);else manual.delete(p.ID);chooseScope()}
+    label.append(input,playerLabel(p));$('vsChoices').append(label)
     const same=list.some(v=>v!==p&&v.Name===p.Name)
     picker.add(new Option(p.Name+(same?' · '+p.ID:'')+' · '+stamp(p.Seconds),p.ID))
    }
@@ -266,21 +418,36 @@ const speechUI=(()=>{
   const queue=scope()
   if(!queue.length)return
   const lang=$('vsLang').value,job=batch=new AbortController(),bar=$('vsProgress'),failed=[]
-  let done=0,partial=0,empty=0
+  let done=0,partial=0,empty=0,processed=0
+  const requests=queue.map(p=>{
+   const old=cache.get(p)
+   const retry=old&&!old.partial&&!old.rows.length&&old.lang!==lang
+   return {p,retry,missing:voiceMissing(p,retry?null:old,accepts)}
+  })
+  const total=requests.reduce((n,r)=>n+r.missing.length,0),start=performance.now()
+  const eta=()=>processed&&processed<total?' · '+tr('About ','Cirka ')+stamp((performance.now()-start)/1000*(total-processed)/processed)+tr(' left',' kvar'):''
   $('vsDetails').open=true;locks();bar.hidden=false;bar.max=queue.length;bar.value=0;$('vsMissing').textContent=''
-  for(const p of queue){
-   $('vsStatus').textContent=(done+1)+' / '+queue.length+' · '+p.Name
+  for(const {p,missing,retry} of requests){
+   const status=msg=>{if(batch===job)$('vsStatus').textContent=(done+1)+' / '+queue.length+' · '+msg+eta()}
+   status(p.Name)
    try{
-    const old=cache.get(p)
-    if(old?.partial)partial++
-    else if(!old||(!old.rows.length&&old.lang!==lang)){
-     const item=await recognize(p,0,p.Seconds,lang,job.signal,msg=>{$('vsStatus').textContent=(done+1)+' / '+queue.length+' · '+msg})
-     if(batch!==job)return
-     if(!item.rows.length)empty++
-     cache.set(p,item)
-     if(owner===p){say(item.label);render()}
-     drawHits()
-    }else if(!old.rows.length)empty++
+    let item=retry?null:cache.get(p)
+    if(item?.partial)partial++
+    else{
+     if(missing.length){
+      const ids=new Set(missing)
+      const fresh=await recognize(p,0,p.Seconds,lang,job.signal,status,false,ids,()=>processed++)
+      if(batch!==job)return
+      const covered=new Set([...(item?.covered||[]),...missing])
+      const rows=[...(item?.rows||[]),...fresh.rows].sort((a,b)=>a.offset-b.offset)
+      const label=tr('Scanned segments','Granskade segment')+' · '+covered.size+' / '+p.Marks.length
+      item={rows,covered,label,lang}
+      cache.set(p,item)
+      if(owner===p){say(label);render()}
+      drawHits()
+     }
+     if(!item.rows.some(r=>accepts(r.round)))empty++
+    }
    }catch(e){
     if(batch!==job)return
     failed.push(p.Name+' ('+e.message.slice(0,60)+')')
@@ -289,17 +456,19 @@ const speechUI=(()=>{
    if(batch!==job)return
    bar.value=++done
   }
-  batch=null;locks()
-  $('vsStatus').textContent=tr('Finished · ','Klart · ')+(done-failed.length-partial)+' / '+queue.length+tr(' full tracks · No speech detected: ',' hela spår · Utan upptäckt tal: ')+empty+
-   (partial?tr(' · Partial transcripts kept: ',' · Delutskrifter behållna: ')+partial:'')+
-   tr(' · Existing transcripts reused. Clear a player’s transcript to retry.',' · Befintliga utskrifter återanvänds. Rensa spelarens utskrift för att försöka igen.')
+  batch=null;locks();if(qr)$('qrCheck').disabled=!!checking
+  $('vsStatus').textContent=tr('Finished · ','Klart · ')+(done-failed.length-partial)+' / '+queue.length+tr(' voices in range · No speech detected: ',' röster i intervallet · Utan upptäckt tal: ')+empty+
+   (partial?tr(' · Partial clips skipped: ',' · Delklipp hoppades över: ')+partial:'')+
+   tr(' · Existing transcripts reused. Clear a transcript to retry or change language.',' · Befintliga utskrifter återanvänds. Rensa en utskrift för att försöka igen eller byta språk.')
  }
  $('vsGo').onclick=scanAll
  $('vsStop').onclick=()=>{stopScan();$('vsStatus').textContent=tr('Cancelled. Completed transcripts kept.','Avbruten. Färdiga utskrifter finns kvar.')}
- $('vsWords').oninput=$('vsFilter').onchange=()=>{limit=40;drawHits()}
+ let filterDelay
+ $('vsWords').oninput=()=>{clearTimeout(filterDelay);filterDelay=setTimeout(()=>{limit=40;drawHits()},150)}
+ $('vsFilter').onchange=()=>{limit=40;drawHits()}
 
  let lastDecode=null
- async function recognize(who,a,b,lang,signal,notify,verify=false){
+ async function recognize(who,a,b,lang,signal,notify,verify=false,ids=null,progress=null){
    let raw=lastDecode?.who===who?lastDecode.ref.deref():null
    if(!raw){
     const res=await fetch('voice/'+who.ID+'?key='+data.Key,{signal})
@@ -309,7 +478,7 @@ const speechUI=(()=>{
     raw=decoded.getChannelData(0)
     if(typeof WeakRef==='function')lastDecode={who,ref:new WeakRef(raw)}
    }
-   const parts=speechLayout(who.Marks,a,Math.min(b,raw.length/16000))
+   const parts=speechLayout(who.Marks,a,Math.min(b,raw.length/16000)).filter(part=>!ids||ids.has(part.i))
    const length=parts.reduce((n,p)=>n+p.size,0)
    if(length>1800*16000||!length)throw Error('length')
    const rows=[]
@@ -317,13 +486,13 @@ const speechUI=(()=>{
     signal.throwIfAborted()
     notify(who.Name+' · '+tr('Segment ','Segment ')+(i+1)+' / '+parts.length)
     // Only trailing silence is padded. Never use words from an adjacent mark.
-    const samples=new Int16Array(Math.max(17600,part.size))
-    for(let j=0;j<part.size;j++)samples[j]=Math.round(Math.max(-1,Math.min(1,raw[part.src+j]))*32767)
+    const samples=speechSamples(raw,part.src,part.size)
+    if(!samples){progress?.();continue}
     const response=await fetch('transcribe?lang='+lang+(verify?'&verify=1':''),{method:'POST',headers:{'X-DemoCue':'1'},body:samples,signal})
     if(!response.ok)throw Error((await response.text()).trim())
     const lines=await response.json()
     signal.throwIfAborted()
-    rows.push(...speechMap(lines,part,data.Replay?.Rate||64))
+    rows.push(...speechMap(lines,part,data.Replay?.Rate||64));progress?.()
    }
    const label=rows.length?options[lang]+' · '+stamp(a)+' – '+stamp(b)+' · '+tr('Voice track time · approximate ticks','Tid i röstspåret · ungefärliga ticks'):tr('No speech detected. Try a specific language or longer selection.','Inget tal hittades. Prova att välja språk eller ett längre intervall.')
    return {rows,label,lang}
@@ -331,8 +500,8 @@ const speechUI=(()=>{
  function stopPlay(){
   if(timer!==null){clearInterval(timer);timer=null;audio.pause()}
  }
- function play(row,context=false){
-  const [lo,hi]=speechWindow(selected,row,data.Replay?.Rate||64,context)
+ function play(row,context=false,pad=5){
+  const [lo,hi]=speechWindow(selected,row,data.Replay?.Rate||64,context,pad)
   stopPlay();halt();looping=false;controls();seek(lo,true)
   timer=setInterval(()=>{if(audio.ended||audio.paused||audio.currentTime>=hi)stopPlay()},20)
  }
@@ -379,6 +548,123 @@ const speechUI=(()=>{
   if(warning.textContent)desc.append(warning)
   return controls
  }
+ // Keep proposed edits separate from the transcript until the user applies them.
+ const quick=el('dialog','')
+ quick.id='quickReview';quick.setAttribute('aria-labelledby','qrTitle')
+ quick.innerHTML=`
+ <div class="spBar"><strong id=qrTitle>${tr('Quick report','Snabbrapport')}</strong><button id=qrClose>${tr('Close','Stäng')}</button></div>
+ <div id=qrWho></div>
+ <div class=spBar><button id=qrPlay class=primary>${tr('▶ Listen with context','▶ Lyssna med sammanhang')}</button>
+ <button id=qrPause>${tr('Stop','Stoppa')}</button>
+ <label>${tr('Context','Tidsmarginal')} <select id=qrPad></select></label></div>
+ <p>${tr('Nearby speech from this player in the same round. Pauses are shortened. Choose which lines to quote.','Närliggande tal från spelaren i samma runda. Pauser är förkortade. Välj vilka repliker du vill citera.')}</p>
+ <div id=qrLines></div>
+ <div class=spBar><button id=qrCheck>${tr('Recheck main line','Kontrollera huvudrepliken')}</button><small id=qrResult role=status></small></div>
+ <div class=spBar><select id=qrReason aria-label="${tr('Reason','Anledning')}"></select>
+ <label><input id=qrSubs type=checkbox> ${tr('Reviewed subtitles','Granskade undertexter')}</label></div>
+ <small id=qrStats role=status></small>
+ <label class=qrConfirm><input type=checkbox id=qrOK> ${tr('I listened and checked the selected wording.','Jag har lyssnat och kontrollerat de valda citaten.')}</label>
+ <div class=spBar><button id=qrDismiss>${tr('Dismiss match','Avfärda träff')}</button>
+ <button id=qrDraft>${tr('Add to draft','Lägg i utkast')}</button>
+ <button class=primary id=qrPreview>${tr('Add & preview','Lägg till och förhandsvisa')}</button></div>
+ <small>${tr('Changes stay local. Preview includes earlier draft markers and applies this margin to all clips.','Ändringarna stannar lokalt. Förhandsvisningen inkluderar tidigare markeringar och använder denna marginal för alla klipp.')}</small>`
+ document.body.append(quick)
+ let qr=null
+ function endQuick(){
+  if(!qr)return
+  stopPlay();audio.pause()
+  if(checking?.row===qr.row){stopCheck();updateCheck()}
+  qr=null;quick.close();$('qrLines').replaceChildren();$('qrWho').textContent=$('qrResult').textContent=$('qrStats').textContent=''
+ }
+ quick.oncancel=e=>{e.preventDefault();endQuick()}
+ quick.onkeydown=e=>e.stopPropagation()
+ $('qrClose').onclick=endQuick
+ $('qrPause').onclick=()=>{stopPlay();audio.pause()}
+ $('qrPlay').onclick=()=>{if(qr)play(qr.row,true,+$('qrPad').value)}
+ $('qrDismiss').onclick=()=>{qr.row.dismissed=true;endQuick();drawHits()}
+ function qrOptions(){
+  return {pad:+$('qrPad').value,reason:$('qrReason').value,subs:$('qrSubs').checked,compact:!!drafts[selected.ID].compact}
+ }
+ function qrPicked(){
+  return qr.visible.filter(r=>qr.chosen.has(r)).map(r=>({...r,review:qr.edits.get(r)}))
+ }
+ function qrEstimate(){
+  if(!qr)return
+  const lines=qrPicked(),o=qrOptions(),b=reportUI.planBatch(lines,o.pad,o.reason,o.compact)
+  const video=b?.video&&b.cuts
+  let info=''
+  if(!lines.length)info=tr('Select a line.','Välj en replik.')
+  else if(!b)info=tr('Use 1–120 characters per quote.','Ange 1–120 tecken per citat.')
+  else if(!b.added.length)info=tr('Already in this draft.','Finns redan i utkastet.')
+  else if(b.rows.length>30||b.chars>1000)info=tr('Draft limit exceeded. Shorten your selection.','Utkastet är för långt. Korta urvalet.')
+  const locked=!!info||!!checking||!$('qrOK').checked
+  $('qrDraft').disabled=locked
+  $('qrPreview').disabled=locked||!video
+  $('qrSubs').disabled=!video
+  $('qrStats').textContent=info||[b.added.length+tr(b.added.length===1?' new line':' new lines',b.added.length===1?' ny rad':' nya rader'),b.chars+' / 1 000',video?b.cuts.length+tr(b.cuts.length===1?' clip · ':' clips · ',' klipp · ')+b.duration.toFixed(1)+' s':tr('Draft only • check voice volume and replay limits','Bara utkast • kontrollera volym och replaygränser'),b.duplicates?tr('Existing times skipped','Befintliga tider hoppas över'):''].filter(Boolean).join('   ·   ')
+ }
+ function qrReset(){$('qrOK').checked=false;qrEstimate()}
+ function qrRender(){
+  const {p,row,edits,chosen}=qr
+  qr.visible=quickContext(cache.get(p).rows,row,data.Replay?.Rate||64,+$('qrPad').value)
+  $('qrLines').replaceChildren()
+  for(const r of qr.visible){
+   if(!edits.has(r))edits.set(r,r.caption??r.text)
+   const wrap=el('div',''),check=el('input',''),btn=el('button','▶ '+stamp(r.offset)),field=el('input','')
+   wrap.className=r===row?'qrMain':''
+   check.type='checkbox';check.checked=chosen.has(r)
+   check.ariaLabel=tr('Quote','Citera')+' '+stamp(r.offset)
+   check.onchange=()=>{if(check.checked)chosen.add(r);else chosen.delete(r);qrReset()}
+   btn.onclick=()=>play(r)
+   field.type='text';field.maxLength=120;field.value=edits.get(r);field.autocomplete='off'
+   field.ariaLabel=tr('Edit quote','Ändra citat')+' '+stamp(r.offset)
+   const original=el('small',tr('Original transcript • ','Ursprunglig utskrift • ')+r.text)
+   original.className='qrOriginal';original.hidden=field.value===r.text
+   field.oninput=()=>{edits.set(r,field.value);original.hidden=field.value===r.text;qrReset()}
+   wrap.append(check,btn,field,original);$('qrLines').append(wrap)
+  }
+  qrReset()
+  const main=$('qrLines').querySelector('.qrMain')
+  if(main)$('qrLines').scrollTop=main.offsetTop-$('qrLines').offsetTop-60
+ }
+ $('qrPad').onchange=()=>{stopPlay();qrRender()}
+ $('qrOK').onchange=$('qrReason').onchange=qrEstimate
+ function qrWarning(){
+  if(!qr)return
+  const r=qr.row
+  $('qrResult').textContent=r.checkError?tr('Recheck failed','Kontrollen misslyckades'):r.second===undefined?(r.short?tr('Very short line. Verify by ear.','Kort replik. Kontrollera ljudet.'):''):!r.second?tr('No speech on second pass','Inget tal vid andra försöket'):voiceWords(r.second)===voiceWords(r.text)?tr('Same wording. Check the audio.','Samma ord. Kontrollera ljudet.'):tr('Different wording • ','Annan lydelse • ')+r.second
+ }
+ $('qrCheck').onclick=async()=>{
+  const state=qr
+  $('qrCheck').disabled=true
+  $('qrResult').textContent=tr('Checking…','Kontrollerar…')
+  const work=recheck(state.p,state.row);qrReset();await work
+  if(qr===state){$('qrCheck').disabled=false;qrWarning();qrReset()}
+ }
+ function quickOpen(p,row){
+  if(task||checking){$('vsStatus').textContent=tr('Finish or cancel the current check first.','Avsluta eller avbryt pågående kontroll först.');return}
+  if(row.dismissed||!cache.get(p)?.rows.includes(row))return
+  stopPlay();halt();audio.pause();select(p)
+  qr={p,row,edits:new Map(),chosen:new Set([row])}
+  const d=drafts[p.ID]
+  $('qrWho').textContent=p.Name+' · R'+row.round+' · Tick ≈ '+row.tick
+  for(const [to,from] of [['qrReason','evCategory'],['qrPad','evPad']])$(to).replaceChildren(...Array.from($(from).options,o=>new Option(o.text,o.value)))
+  $('qrPad').value=d.pad||5;$('qrReason').value=d.reason||'';$('qrSubs').checked=!!d.reviewSubs
+  $('qrCheck').disabled=!!batch
+  quick.showModal();qrRender();qrWarning()
+ }
+ function qrApply(preview){
+  if(!qr||selected!==qr.p||!$('qrOK').checked||checking)return
+  const lines=qrPicked(),o=qrOptions()
+  if(!lines.length)return
+  stopPlay();audio.pause()
+  if(reportUI.applyBatch(lines,{...o,preview:false,textOnly:!preview})){
+   endQuick()
+   if(preview)$('evPreview').click()
+  }
+ }
+ $('qrDraft').onclick=()=>qrApply(false)
+ $('qrPreview').onclick=()=>qrApply(true)
  function rowsFor(p){
   return !box.hidden&&p===owner?cache.get(p)?.rows||[]:[]
  }
@@ -529,7 +815,8 @@ const speechUI=(()=>{
   if(!task)say(cache.get(owner)?.label||'')
  }
  function reset(){
-  lastDecode=null;flagPlayer=null;ranges=[];flags.hidden=true
+  endQuick();clearTimeout(filterDelay)
+  teams=null;me='';manual.clear();$('vsChoices').replaceChildren();$('vsSummary').replaceChildren();$('vsRoster').textContent='';lastDecode=null;flagPlayer=null;ranges=[];flags.hidden=true
   stopCheck();$('vaShow').checked=false;stopScan();activeMatch=null;limit=40;picker.replaceChildren()
   $('vsWords').value='';$('vsFilter').value='all';$('vsRows').replaceChildren()
   $('vsTotal').textContent=$('vsMissing').textContent=$('vsStatus').textContent=''

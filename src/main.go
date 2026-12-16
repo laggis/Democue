@@ -40,6 +40,9 @@ var logo []byte
 //go:embed en.html
 var english []byte
 
+//go:embed help.js
+var helpScript []byte
+
 //go:embed match-nav.js
 var matchNav []byte
 
@@ -58,7 +61,7 @@ var reportScript []byte
 //go:embed clip.js
 var clipScript []byte
 
-//go:embed history.js import.js finder.js three.module.min.js scene.js motion.mjs s2.mjs mapworker.mjs
+//go:embed smart.js history.js import.js finder.js three.module.min.js scene.js motion.mjs s2.mjs mapworker.mjs
 var engine embed.FS
 
 //go:embed custom.js
@@ -66,6 +69,21 @@ var customUI []byte
 
 //go:embed native.js
 var nativeUI []byte
+
+//go:embed study.js
+var studyUI []byte
+
+//go:embed director.js
+var directorUI []byte
+
+//go:embed camera.js
+var cameraUI []byte
+
+//go:embed profiles.js
+var profileUI []byte
+
+//go:embed compare.js
+var comparisonUI []byte
 
 //go:embed analytics-ui.js
 var analysisUI []byte
@@ -370,7 +388,7 @@ func main() {
 		log.Printf("Removed %d expired analyses", res.Count)
 	}
 	path := "/" + rand.Text() + "/"
-	fmt.Println("DemoCue 0.27.0 Public Beta | Close this window to exit.\n" + url)
+	fmt.Println("DemoCue 0.50.0 Public Beta | Close this window to exit.\n" + url)
 	cleanupStaging(time.Now())
 	var mu, sessionLock sync.Mutex
 	speechSession, cancelSpeech := context.WithCancel(context.Background())
@@ -403,10 +421,11 @@ func main() {
 			mu.Lock()
 			prefs := settings()
 			options, _ := json.Marshal(struct {
-				Custom        Custom
-				DefaultFolder string
-				Picker        bool
-			}{custom(), downloadPath(), runtime.GOOS == "windows"})
+				Custom                    Custom
+				DefaultFolder             string
+				Picker                    bool
+				SpeechWorker, SpeechModel bool
+			}{custom(), downloadPath(), runtime.GOOS == "windows", speechAsset("whisper-cli.exe"), speechAsset("ggml-base.bin")})
 			mu.Unlock()
 			lang := r.URL.Query().Get("lang")
 			if lang == "sv" || lang == "en" {
@@ -429,7 +448,7 @@ func main() {
 		action := strings.TrimPrefix(r.URL.Path, session)
 		if action == "license" && (r.Method == "GET" || r.Method == "HEAD") {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			fmt.Fprint(w, "DemoCue 0.27.0 Public Beta — GPL-3.0-only\nDistributed without warranty. See LICENSES.txt for third-party notices.\n\n")
+			fmt.Fprint(w, "DemoCue 0.50.0 Public Beta — GPL-3.0-only\nDistributed without warranty. See LICENSES.txt for third-party notices.\n\n")
 			w.Write(licenseText)
 			return
 		}
@@ -437,7 +456,7 @@ func main() {
 			localMap(w, r)
 			return
 		}
-		if action == "history.js" || action == "import.js" || action == "finder.js" || action == "three.module.min.js" || action == "scene.js" || action == "motion.mjs" || action == "s2.mjs" || action == "mapworker.mjs" {
+		if action == "smart.js" || action == "history.js" || action == "import.js" || action == "finder.js" || action == "three.module.min.js" || action == "scene.js" || action == "motion.mjs" || action == "s2.mjs" || action == "mapworker.mjs" {
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 			b, _ := engine.ReadFile(action)
 			w.Write(b)
@@ -449,6 +468,12 @@ func main() {
 			w.Write(analyticsScript)
 			w.Write(mp4Script)
 			combined := bytes.Replace(script, []byte("/*CUSTOM*/"), customUI, 1)
+			combined = bytes.Replace(combined, []byte("/*HELP*/"), helpScript, 1)
+			combined = bytes.Replace(combined, []byte("/*STUDY*/"), studyUI, 1)
+			combined = bytes.Replace(combined, []byte("/*DIRECTOR*/"), directorUI, 1)
+			combined = bytes.Replace(combined, []byte("/*CAMERA*/"), cameraUI, 1)
+			combined = bytes.Replace(combined, []byte("/*PROFILES*/"), profileUI, 1)
+			combined = bytes.Replace(combined, []byte("/*COMPARE*/"), comparisonUI, 1)
 			combined = bytes.Replace(combined, []byte("/*MATCHNAV*/"), matchNav, 1)
 			combined = bytes.Replace(combined, []byte("/*NATIVE*/"), nativeUI, 1)
 			combined = bytes.Replace(combined, []byte("/*SPEECH*/"), speechScript, 1)
@@ -535,6 +560,9 @@ func main() {
 			return
 		}
 		result, err := handle(action, w, r)
+		if action == "open" && result == nil && err == nil {
+			return
+		}
 		if action == "erase-data" && err == nil {
 			// Reject queued writes from stale tabs, even if a locked file remains.
 			sessionLock.Lock()
