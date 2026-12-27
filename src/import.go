@@ -75,14 +75,14 @@ func cleanupStaging(now time.Time) {
 		return
 	}
 	defer base.Close()
-	clean := func(dir *os.Root, partial bool) {
+	clean := func(dir *os.Root, partial, playback bool) {
 		files, err := os.ReadDir(dir.Name())
 		if err != nil {
 			return
 		}
 		for _, f := range files {
 			name := f.Name()
-			if !staging.MatchString(name) && !(partial && cacheEntry.MatchString(name)) {
+			if !(playback && name == playbackName) && !staging.MatchString(name) && !(partial && cacheEntry.MatchString(name)) {
 				continue
 			}
 			if st, e := dir.Lstat(name); e == nil && st.Mode().IsRegular() && now.Sub(st.ModTime()) > 24*time.Hour {
@@ -90,7 +90,7 @@ func cleanupStaging(now time.Time) {
 			}
 		}
 	}
-	clean(base, false)
+	clean(base, false, false)
 	if st, e := base.Lstat("matches"); e != nil || !st.IsDir() {
 		return
 	}
@@ -117,7 +117,7 @@ func cleanupStaging(now time.Time) {
 		if e != nil {
 			continue
 		}
-		clean(d, partial)
+		clean(d, partial, true)
 		d.Close()
 		if partial {
 			matches.Remove(name)

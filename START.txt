@@ -1,4 +1,4 @@
-DemoCue 0.50.0 Public Beta | GPL-3.0-only | No warranty
+DemoCue 0.51.4 Public Beta | GPL-3.0-only | No warranty
 See LICENSE, LICENSES.txt and PRIVACY.md.
 
 Extract the whole ZIP. Run DemoCue.exe and open http://localhost:47831/

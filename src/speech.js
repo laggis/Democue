@@ -107,7 +107,7 @@ function speechSamples(raw,start,size){
 function voiceWords(s){
  return s.normalize('NFKC').toLowerCase().replace(/['’]/gu,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
 }
-function voiceRules(extra){
+function voiceRules(extra,wide=false){
  const groups={
   threat:'kill yourself|go kill yourself|kys|i will kill you in real life|i will find where you live|i will rape you|ta livet av dig|gå och dö|jag ska våldta dig|jag ska döda dig på riktigt',
   slur:'nigger|nigga|faggot|retard|retarded|neger|jävla bög|jävla invandrare|go back to your country|åk tillbaka till ditt land',
@@ -115,11 +115,19 @@ function voiceRules(extra){
   insult:'fuck you|fuck off|shut the fuck up|fucking idiot|piece of shit|motherfucker|you are trash|you suck|youre trash|you are useless|youre useless|stupid bitch|håll käften|håll din käft|jävla idiot|dra åt helvete|jävla hora|din hora|du suger|du är värdelös',
   custom:extra.split(',').join('|')
  }
- return Object.entries(groups).map(([k,v])=>[k,v.split('|').map(voiceWords).filter(Boolean)])
+ if(wide){
+  const terms=['fuck u','fuck ya','fuk you','fck you','fk you','f you','f k you','fuckyou','fuck your self','go fuck yourself','din jävla idiot','knulla din syster','knulla din mamma']
+  groups.sexual+='|suck my dik|suck my d'
+  groups.insult+='|'+terms.join('|')
+ }
+ const rules=Object.entries(groups).map(([k,v])=>[k,v.split('|').map(voiceWords).filter(Boolean)])
+ rules.wide=wide
+ return rules
 }
 function voiceHits(text,rules){
  const line=' '+voiceWords(text)+' '
- return rules.filter(([,terms])=>terms.some(t=>line.includes(' '+t+' '))).map(([k])=>k)
+ const family=rules.wide&&/ (?:fuck|fuk|fck|fack|fucking|fucked|fk|f|f k) (?:you|your|ur|yo|ya|u) (?:sisters?|mother|mom|mum|brother|father|dad|family) /.test(line)
+ return rules.filter(([key,terms])=>(family&&key==='insult')||terms.some(t=>line.includes(' '+t+' '))).map(([k])=>k)
 }
 // Use a single roster across side switches. Never mix starting and final sides.
 function voiceTeams(match){
@@ -160,6 +168,95 @@ function voiceMissing(p,item,accept){
  if(item&&!item.covered)return []
  return p.Marks.map((m,i)=>i).filter(i=>accept(p.Marks[i].Round)&&!item?.covered.has(i))
 }
+// Look across a short line break in a single recording only. The hint is
+// independent of captions, bookmarks and the evidence selected for a report.
+function voiceCandidates(rows,rules,wide){
+ const result=[]
+ for(const row of rows){
+  const text=row.caption??row.text
+  const found=voiceHits(text,rules)
+  let continuation=''
+  if(wide&&!found.length&&!row.dismissed&&!row.multiple){
+   const next=rows[result.length+1]
+   if(next&&row.mark!=null&&next.mark===row.mark&&next.round===row.round&&!next.dismissed&&!next.multiple&&
+     next.offset>=row.finish-.02&&next.offset-row.finish<=.65){
+    const tail=next.caption??next.text
+    const own=voiceHits(tail,rules)
+    const joined=voiceHits(text+' '+tail,rules).filter(k=>!own.includes(k))
+    if(joined.length){found.push(...joined);continuation=tail}
+   }
+  }
+  result.push({row,text,found,continuation})
+ }
+ return result
+}
+
+// Estimate per-process overhead and extra decoding work separately. A short
+// voice burst still loads the model and processes one padded Whisper window.
+function reviewTiming(requests){
+ let remaining=0,work=0,finished=0,skipped=0,cold=true
+ const rates=[],activity=[]
+ const cost=seconds=>Math.ceil(seconds/30)*.8+seconds*.08
+ const plans=requests.map(({p,missing})=>new Map(missing.map(i=>{
+  const seconds=Math.max(1.1,(p.Marks[i+1]?.Offset??p.Seconds)-p.Marks[i].Offset)
+  const weight=cost(seconds)
+  remaining++;work+=weight
+  return [i,weight]
+ })))
+ const total=remaining
+ let active=null
+ function begin(key,now,plan){
+  active={key,now,weight:plan?.get(key)}
+ }
+ function complete(plan,key,now,audible){
+  const weight=plan.get(key)
+  if(weight===undefined)return
+  activity.push(audible?1:0)
+  if(activity.length>40)activity.shift()
+  if(audible&&active?.key===key){
+   const dt=(now-active.now)/1000
+   if(dt>0){
+    // Do not extrapolate cold model startup to every item in the queue.
+    if(cold)cold=false
+    else{
+     rates.push(dt/weight)
+     if(rates.length>21)rates.shift()
+    }
+   }
+  }
+  active=null
+  plan.delete(key);finished++;remaining--;work-=weight
+ }
+ function close(plan){
+  active=null
+  for(const w of plan.values()){remaining--;work-=w;skipped++}
+  plan.clear()
+ }
+ function estimate(now){
+  const running=active?Math.max(0,(now-active.now)/1000):0
+  let seconds=null
+  if(rates.length>=5&&remaining>0){
+   const sorted=[...rates].sort((a,b)=>a-b)
+   const trim=Math.floor(sorted.length/5)
+   const middle=sorted.slice(trim,-trim)
+   const rate=middle.reduce((a,b)=>a+b,0)/middle.length
+   // Silent segments bypass Whisper. Smooth the early fraction toward audible.
+   const fraction=(activity.reduce((a,b)=>a+b,0)+4)/(activity.length+4)
+   const current=active?.weight||0
+   const future=Math.max(0,work-current)*fraction*rate
+   seconds=future+Math.max(0,current*rate-running)
+  }
+  return {total,finished,skipped,remaining,seconds:seconds>0?Math.ceil(seconds):null}
+ }
+ return {plans,begin,complete,close,estimate}
+}
+
+function reviewDuration(seconds){
+ if(seconds==null)return null
+ const step=seconds>=300?30:seconds>=60?10:5
+ return Math.max(step,Math.round(seconds/step)*step)
+}
+
 const speechUI=(()=>{
  const box=el('details','')
  box.id='speechPanel'
@@ -197,6 +294,8 @@ const speechUI=(()=>{
  <label>${tr('From round','Från runda')} <select id=vsFrom></select></label>
  <label>${tr('To round','Till runda')} <select id=vsTo></select></label>
  <label><input id=vsExclude type=checkbox> ${tr('Exclude myself','Uteslut mig')}</label>
+ <label><input id=vsWide type=checkbox checked> ${tr('Broader matching','Bredare sökning')}</label>
+ <small>${tr('Includes spelling variants and nearby lines in one recording. May give extra false hits.','Tar med stavningsvarianter och närliggande rader i samma inspelning. Kan ge fler felträffar.')}</small>
  <small id=vsIdentity></small></div>
  <div id=vsChoices hidden></div>
  <small hidden id=vsRoster aria-live=polite style="overflow-wrap:anywhere"></small>
@@ -263,10 +362,9 @@ const speechUI=(()=>{
   flagPlayer=selected
   ranges=[]
   if(selected&&!scan.hidden&&(!picker.value||scope().includes(selected))){
-   const rules=voiceRules($('vsWords').value),kind=$('vsFilter').value
-   for(const row of cache.get(selected)?.rows||[]){
+   const rules=voiceRules($('vsWords').value,$('vsWide').checked),kind=$('vsFilter').value
+   for(const {row,found} of voiceCandidates(cache.get(selected)?.rows||[],rules,$('vsWide').checked)){
     if(row.dismissed||!accepts(row.round))continue
-    const found=voiceHits(row.caption??row.text,rules)
     if(found.length&&(kind==='all'||found.includes(kind)))ranges.push(row)
    }
    ranges.sort((a,b)=>a.offset-b.offset)
@@ -295,14 +393,13 @@ const speechUI=(()=>{
  }
  function drawHits(){
   updateFlags()
-  const rules=voiceRules($('vsWords').value),kind=$('vsFilter').value,hits=[]
+  const rules=voiceRules($('vsWords').value,$('vsWide').checked),kind=$('vsFilter').value,hits=[]
   const subset=scope(),ready=subset.filter(p=>cache.has(p))
   let hidden=0
-  for(const p of ready)for(const row of cache.get(p).rows){
+  for(const p of ready)for(const {row,text,found,continuation} of voiceCandidates(cache.get(p).rows,rules,$('vsWide').checked)){
    if(!accepts(row.round))continue
    if(row.dismissed){hidden++;if(!$('vaShow').checked)continue}
-   const text=row.caption??row.text,found=voiceHits(text,rules)
-   if(found.length&&(kind==='all'||found.includes(kind)))hits.push({p,row,text,found})
+   if(found.length&&(kind==='all'||found.includes(kind)))hits.push({p,row,text,found,continuation})
   }
   $('vaHidden').hidden=!hidden;$('vaCount').textContent='('+hidden+')'
   hits.sort((a,b)=>a.row.tick-b.row.tick)
@@ -326,11 +423,12 @@ const speechUI=(()=>{
   const target=picker.value==='custom'?tr('Selected players','Valda spelare')+' ('+subset.length+')':picker.value?picker.selectedOptions[0].text.replace(/\(\d+\)$/, '('+subset.length+')'):tracks().length+tr(' voice tracks',' röstspår')
   $('vsTotal').textContent=target+(ready.length?' · '+hits.length+tr(' possible matches',' möjliga träffar'):'')
   if(ready.length&&!hits.length)list.append(el('small',tr('No matches in the available transcripts for this filter.','Inga träffar i tillgängliga utskrifter med det här filtret.')))
-  for(const {p,row,text,found} of hits.slice(0,limit)){
+  for(const {p,row,text,found,continuation} of hits.slice(0,limit)){
    const line=el('div',''),desc=el('div',''),listen=el('button',tr('▶ Listen','▶ Lyssna')),open=el('button',tr('Review','Granska'))
    line.className='spRow'
    desc.append(el('b',p.Name+' · R'+row.round+' · Tick ≈ '+row.tick),el('span',text),el('small',found.map(k=>cats[k]).join(' · ')))
-   listen.onclick=()=>{select(p);play(row)}
+   if(continuation)desc.append(el('small',tr('Next line · ','Nästa rad · ')+continuation))
+   listen.onclick=()=>{select(p);play(row,!!continuation)}
    open.onclick=()=>{
     stopPlay();select(p);query.value='';box.open=true;render()
     const target=results.children[cache.get(p).rows.indexOf(row)]
@@ -346,7 +444,7 @@ const speechUI=(()=>{
    seen.onchange=()=>{row.reviewed=seen.checked;summary()}
    label.append(seen,tr(' Reviewed',' Granskad'))
    line.append(listen,desc,accuracy(p,row,desc),open,label)
-   if(!row.dismissed&&!row.multiple&&!window.deviceOptions.Custom.Hidden?.report){
+   if(!continuation&&!row.dismissed&&!row.multiple&&!window.deviceOptions.Custom.Hidden?.report){
     const btn=el('button',tr('Quick report','Snabbrapport'))
     btn.className='qrOpen';btn.onclick=()=>quickOpen(p,row);line.append(btn)
    }
@@ -365,7 +463,7 @@ const speechUI=(()=>{
   $('vsStop').hidden=!batch;$('spClear').disabled=!!batch||!!checking
  }
  function stopScan(){
-  batch?.abort();batch=null;locks();if(qr)$('qrCheck').disabled=!!checking
+  batch?.abort();batch=null;$('vsProgress').hidden=true;locks();if(qr)$('qrCheck').disabled=!!checking
  }
  function scanSettings(){
   const hide=!!window.deviceOptions.Custom.Hidden?.speech
@@ -418,17 +516,29 @@ const speechUI=(()=>{
   const queue=scope()
   if(!queue.length)return
   const lang=$('vsLang').value,job=batch=new AbortController(),bar=$('vsProgress'),failed=[]
-  let done=0,partial=0,empty=0,processed=0
+  let done=0,partial=0,empty=0
   const requests=queue.map(p=>{
    const old=cache.get(p)
    const retry=old&&!old.partial&&!old.rows.length&&old.lang!==lang
    return {p,retry,missing:voiceMissing(p,retry?null:old,accepts)}
   })
-  const total=requests.reduce((n,r)=>n+r.missing.length,0),start=performance.now()
-  const eta=()=>processed&&processed<total?' · '+tr('About ','Cirka ')+stamp((performance.now()-start)/1000*(total-processed)/processed)+tr(' left',' kvar'):''
-  $('vsDetails').open=true;locks();bar.hidden=false;bar.max=queue.length;bar.value=0;$('vsMissing').textContent=''
-  for(const {p,missing,retry} of requests){
-   const status=msg=>{if(batch===job)$('vsStatus').textContent=(done+1)+' / '+queue.length+' · '+msg+eta()}
+  const clock=reviewTiming(requests),started=performance.now()
+  let message=''
+  function refreshEstimate(){
+   if(batch!==job)return
+   const {finished,total,remaining,seconds,skipped}=clock.estimate(performance.now())
+   bar.max=total||1;bar.value=finished+skipped
+   const rounded=reviewDuration(seconds)
+   const eta=rounded==null?tr('Estimating…','Beräknar…'):tr('About ','Cirka ')+time(rounded)+tr(' left',' kvar')
+   const scopeLabel=queue.length>1?tr('Entire queue','Hela kön'):tr('Selected voice','Vald röst')
+   $('vsStatus').textContent=message+(remaining?' · '+scopeLabel+' · '+(finished+skipped)+' / '+total+tr(' segments · ',' segment · ')+eta:'')
+  }
+  const ticker=setInterval(refreshEstimate,1000)
+  job.signal.addEventListener('abort',()=>clearInterval(ticker),{once:true})
+  $('vsDetails').open=true;locks();bar.hidden=!clock.estimate(0).total;$('vsMissing').textContent=''
+  for(const [index,{p,missing,retry}] of requests.entries()){
+   const plan=clock.plans[index]
+   const status=msg=>{message=(queue.length>1?(done+1)+' / '+queue.length+' · ':'')+msg;refreshEstimate()}
    status(p.Name)
    try{
     let item=retry?null:cache.get(p)
@@ -436,7 +546,7 @@ const speechUI=(()=>{
     else{
      if(missing.length){
       const ids=new Set(missing)
-      const fresh=await recognize(p,0,p.Seconds,lang,job.signal,status,false,ids,()=>processed++)
+      const fresh=await recognize(p,0,p.Seconds,lang,job.signal,status,false,ids,{begin:i=>clock.begin(i,performance.now(),plan),end:(i,audible)=>clock.complete(plan,i,performance.now(),audible)})
       if(batch!==job)return
       const covered=new Set([...(item?.covered||[]),...missing])
       const rows=[...(item?.rows||[]),...fresh.rows].sort((a,b)=>a.offset-b.offset)
@@ -454,18 +564,22 @@ const speechUI=(()=>{
     $('vsMissing').textContent=tr('Failed · ','Misslyckades · ')+failed.join(', ')
    }
    if(batch!==job)return
-   bar.value=++done
+   clock.close(plan);done++
   }
+  clearInterval(ticker)
+  bar.value=bar.max
+  bar.hidden=!!failed.length||!clock.estimate(0).total
   batch=null;locks();if(qr)$('qrCheck').disabled=!!checking
   $('vsStatus').textContent=tr('Finished · ','Klart · ')+(done-failed.length-partial)+' / '+queue.length+tr(' voices in range · No speech detected: ',' röster i intervallet · Utan upptäckt tal: ')+empty+
    (partial?tr(' · Partial clips skipped: ',' · Delklipp hoppades över: ')+partial:'')+
+   tr(' · Elapsed ',' · Tidsåtgång ')+time(Math.floor((performance.now()-started)/1000))+
    tr(' · Existing transcripts reused. Clear a transcript to retry or change language.',' · Befintliga utskrifter återanvänds. Rensa en utskrift för att försöka igen eller byta språk.')
  }
  $('vsGo').onclick=scanAll
  $('vsStop').onclick=()=>{stopScan();$('vsStatus').textContent=tr('Cancelled. Completed transcripts kept.','Avbruten. Färdiga utskrifter finns kvar.')}
  let filterDelay
  $('vsWords').oninput=()=>{clearTimeout(filterDelay);filterDelay=setTimeout(()=>{limit=40;drawHits()},150)}
- $('vsFilter').onchange=()=>{limit=40;drawHits()}
+ $('vsWide').onchange=$('vsFilter').onchange=()=>{limit=40;drawHits()}
 
  let lastDecode=null
  async function recognize(who,a,b,lang,signal,notify,verify=false,ids=null,progress=null){
@@ -484,15 +598,16 @@ const speechUI=(()=>{
    const rows=[]
    for(const [i,part] of parts.entries()){
     signal.throwIfAborted()
-    notify(who.Name+' · '+tr('Segment ','Segment ')+(i+1)+' / '+parts.length)
+    notify(progress?who.Name:who.Name+' · '+tr('Segment ','Segment ')+(i+1)+' / '+parts.length)
     // Only trailing silence is padded. Never use words from an adjacent mark.
     const samples=speechSamples(raw,part.src,part.size)
-    if(!samples){progress?.();continue}
+    if(!samples){progress?.end(part.i,false);continue}
+    progress?.begin(part.i)
     const response=await fetch('transcribe?lang='+lang+(verify?'&verify=1':''),{method:'POST',headers:{'X-DemoCue':'1'},body:samples,signal})
     if(!response.ok)throw Error((await response.text()).trim())
     const lines=await response.json()
     signal.throwIfAborted()
-    rows.push(...speechMap(lines,part,data.Replay?.Rate||64));progress?.()
+    rows.push(...speechMap(lines,part,data.Replay?.Rate||64));progress?.end(part.i,true)
    }
    const label=rows.length?options[lang]+' · '+stamp(a)+' – '+stamp(b)+' · '+tr('Voice track time · approximate ticks','Tid i röstspåret · ungefärliga ticks'):tr('No speech detected. Try a specific language or longer selection.','Inget tal hittades. Prova att välja språk eller ett längre intervall.')
    return {rows,label,lang}

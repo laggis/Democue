@@ -388,7 +388,7 @@ func main() {
 		log.Printf("Removed %d expired analyses", res.Count)
 	}
 	path := "/" + rand.Text() + "/"
-	fmt.Println("DemoCue 0.50.0 Public Beta | Close this window to exit.\n" + url)
+	fmt.Println("DemoCue 0.51.4 Public Beta | Close this window to exit.\n" + url)
 	cleanupStaging(time.Now())
 	var mu, sessionLock sync.Mutex
 	speechSession, cancelSpeech := context.WithCancel(context.Background())
@@ -448,7 +448,7 @@ func main() {
 		action := strings.TrimPrefix(r.URL.Path, session)
 		if action == "license" && (r.Method == "GET" || r.Method == "HEAD") {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			fmt.Fprint(w, "DemoCue 0.50.0 Public Beta — GPL-3.0-only\nDistributed without warranty. See LICENSES.txt for third-party notices.\n\n")
+			fmt.Fprint(w, "DemoCue 0.51.4 Public Beta — GPL-3.0-only\nDistributed without warranty. See LICENSES.txt for third-party notices.\n\n")
 			w.Write(licenseText)
 			return
 		}

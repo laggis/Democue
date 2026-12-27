@@ -88,3 +88,60 @@ const parts43={Marks:[{Round:1},{Round:2},{Round:2},{Round:3}]}
 assert.deepEqual(missingFor(parts43,null,r=>r===2),[1,2])
 assert.deepEqual(missingFor(parts43,{covered:new Set([1,2])},r=>r>=2),[3])
 assert.deepEqual(missingFor(parts43,{partial:true},()=>true),[])
+
+const [candidates51,clock51]=new Function(code.split('const speechUI=')[0]+';return [voiceCandidates,reviewTiming]')()
+const wide51=rulesFor('',true)
+for(const text of ['fuck you sister','Fuck your sister!','f*** your sister','fuk ur sister','fuck yo mother','knulla din syster']){
+ assert.deepEqual(findTerms(text,wide51),['insult'],text)
+}
+for(const text of ['your sister','ask your sister','you are my sister','fucking nice shot','fuk ur sisterhood']){
+ assert.deepEqual(findTerms(text,wide51),[],text)
+}
+assert.deepEqual(findTerms('fuck your sister',rulesFor('')),[])
+const one51={mark:1,round:3,offset:1,finish:2,text:'fuck'}
+const two51={mark:1,round:3,offset:2.1,finish:3,text:'your sister'}
+const pair51=(changes={})=>candidates51([one51,{...two51,...changes}],wide51,true)[0]
+assert.equal(pair51().continuation,'your sister')
+for(const x of [{mark:2},{round:4},{offset:4},{dismissed:true},{caption:'nice shot'}])assert.deepEqual(pair51(x).found,[])
+assert.equal(one51.text,'fuck')
+const duration=new Function(code.split('const speechUI=')[0]+';return reviewDuration')()
+assert.equal(duration(null),null)
+assert.equal(duration(681.5),690)
+assert.equal(duration(62),60)
+assert.equal(duration(1),5)
+const request=n=>({p:{Seconds:n,Marks:Array.from({length:n},(_,Offset)=>({Offset}))},missing:Array.from({length:n},(_,i)=>i)})
+const clock=clock51([request(27),request(12),request(17),request(22),request(12)])
+const plan=clock.plans[0]
+assert.equal(clock.estimate(0).total,90)
+let now=0
+function finish(i,ms){
+ clock.begin(i,now,plan)
+ now+=ms
+ clock.complete(plan,i,now,ms>0)
+}
+for(const [i,ms] of [24000,1000,1000,14000,1000,1000].entries()){
+ assert.equal(clock.estimate(now).seconds,null)
+ finish(i,ms)
+}
+const left=clock.estimate(now)
+assert.equal(left.remaining,84)
+assert.ok(Math.abs(left.seconds-84)<=1)
+finish(6,0)
+assert.ok(clock.estimate(now).seconds<82)
+clock.close(plan)
+assert.equal(clock.estimate(now).skipped,20)
+assert.equal(clock.estimate(now).remaining,63)
+for(const other of clock.plans.slice(1))clock.close(other)
+assert.deepEqual(clock.estimate(now),{total:90,finished:7,skipped:83,remaining:0,seconds:null})
+const long=request(7)
+long.p.Seconds=46
+const timed=clock51([long])
+for(let i=0;i<6;i++){
+ timed.begin(i,i*1000,timed.plans[0])
+ timed.complete(timed.plans[0],i,(i+1)*1000,true)
+}
+timed.begin(6,6000,timed.plans[0])
+const last=timed.estimate(6000).seconds
+assert.ok(last>1)
+assert.equal(timed.estimate(7000).seconds,last-1)
+assert.equal(timed.estimate(99999).seconds,null)

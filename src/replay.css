@@ -1037,3 +1037,30 @@ html.compactUI #playerTools small{display:none}
  .helpPage{padding:16px}
  #trail{gap:4px}
 }
+
+/* Review roster. The side label refers to the start, not the current tick. */
+.playerTeam{min-width:0;--teamColor:#b1bfca}
+.playerTeam[data-side="3"]{--teamColor:#82c5fc}
+.playerTeam[data-side="2"]{--teamColor:#ffc079}
+.playerTeamHead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 8px;padding:8px 13px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--teamColor) 8%,var(--panel));color:var(--teamColor);font-size:13px}
+.playerTeamHead small{grid-row:2;grid-column:1/-1;font-size:11px;color:#b9c9d6}
+.playerTeamHead .ownTeam{color:var(--accent);font-size:11px;font-weight:600}
+.playerTeamHead .teamSize{grid-column:3;font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:800px){
+ #roster #people{display:block;max-height:320px}
+ .playerTeam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+ .playerTeamHead{grid-column:1/-1}
+}
+
+#csVoice{display:flex;flex-wrap:wrap;gap:5px;align-items:center;max-width:100%}
+#csVoiceMode{font-size:12px;padding:6px 7px;max-width:100%}
+#csVoice .voicePair button{font-variant-numeric:tabular-nums}
+#csVoiceReceipt{color:var(--accent);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#csVoiceReceipt:empty{display:none}
+#csLaunch{width:min(540px,94vw);padding:20px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:#e6edf5;overflow-wrap:anywhere}
+#csLaunch::backdrop{background:#020811bf}
+#csLaunch h2{margin:0;font-size:19px}
+#csLaunch>b{display:block;color:var(--accent);margin-top:14px}
+#csLaunch p{line-height:1.55;margin:10px 0 16px}
+#csLaunch code{display:block;background:#080e15;border:1px solid var(--line);padding:12px;border-radius:6px;user-select:all;white-space:pre-wrap;margin-bottom:12px}
+#csLaunch .tools{flex-wrap:wrap}

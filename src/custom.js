@@ -53,7 +53,7 @@ configDialog.innerHTML=`<div class=cfgTop><h2 id=configHeading>${tr('Settings','
 $('fbCopy').onclick=()=>{
  const body=$('fbText').value.trim()
  if(!body){$('fbStatus').textContent=tr('Write a message first.','Skriv ett meddelande först.');return}
- copy('DemoCue 0.50.0 · '+$('fbKind').value+'\n'+body,'fbStatus')
+ copy('DemoCue 0.51.4 · '+$('fbKind').value+'\n'+body,'fbStatus')
 }
 $('fbClear').onclick=()=>{$('fbText').value=$('fbStatus').textContent=''}
 configDialog.addEventListener('close',()=>$('fbClear').click())
@@ -241,7 +241,7 @@ function applyCustom(){
  $('chat').closest('article').hidden=!!h.chat
  $('draft').closest('article').hidden=$('cite').hidden=$('rpReport').hidden=!!h.report
  for(const b of $('templates').children)b.disabled=!!h.report
- $('info').textContent=tr('Long pauses are removed in the voice track and WAV clips.','Talspåret och WAV-klipp saknar längre pauser.')+' '+tr('Shortcuts are available in Settings.','Kortkommandon finns i Inställningar.')
+ $('info').textContent=tr('Small triangles mark round changes. Long pauses are removed in the voice track and WAV clips.','Små trianglar visar rundbyten. Talspåret och WAV-klipp saknar längre pauser.')+' '+tr('Shortcuts are available in Settings.','Kortkommandon finns i Inställningar.')
  $('scan').textContent=(customSettings.ExtraFolders?.length?(1+customSettings.ExtraFolders.length)+tr(' folders · ',' mappar · '):customSettings.Folder?customSettings.Folder+' · ':'')+(customSettings.ManualScan?tr('Manual scan','Manuell sökning'):tr('Auto-detect every ','Sökintervall ')+(customSettings.ScanSeconds||15)+' s')
 }
 $('cfgSave').onclick=async()=>{

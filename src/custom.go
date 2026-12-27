@@ -135,7 +135,7 @@ type Cleanup struct {
 	Bytes int64
 }
 
-var cacheEntry = regexp.MustCompile(`^(info\.json|match\.json(\.gz)?|state\.json|[0-9]{1,20}\.ogg)$`)
+var cacheEntry = regexp.MustCompile(`^(democue-playback\.dem|info\.json|match\.json(\.gz)?|state\.json|[0-9]{1,20}\.ogg)$`)
 
 // Only delete complete cache directories containing known DemoCue files.
 func cleanMatches(days int, apply bool, now time.Time) (Cleanup, error) {

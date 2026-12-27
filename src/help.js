@@ -1,7 +1,7 @@
 // Fixed fields only. Never serialize application state, URLs, logs or feedback.
 function diagnosticSummary(env,options){
  return JSON.stringify({
-  version:'0.50.0',channel:'public-beta',
+  version:'0.51.4',channel:'public-beta',
   speechWorkerPresent:options.SpeechWorker===true,
   speechModelPresent:options.SpeechModel===true,
   secureContext:env.isSecureContext===true,
@@ -23,7 +23,7 @@ function diagnosticSummary(env,options){
  head.className='helpHead';menu.className='helpNav';body.className='helpPage'
  body.tabIndex=0
  close.id='helpClose';close.ariaLabel=tr('Close','Stäng');close.onclick=()=>dlg.close()
- head.append(el('b','DemoCue'),el('small','0.50.0 · Public Beta'),close)
+ head.append(el('b','DemoCue'),el('small','0.51.4 · Public Beta'),close)
  dlg.append(head,menu,body);document.body.append(dlg)
  const names=[tr('Get started','Kom igång'),tr('Release history','Versionshistorik'),tr('Privacy','Integritet'),tr('Diagnostics','Felsökning')]
  const heading=s=>body.append(el('h2',s))
@@ -53,6 +53,14 @@ function diagnosticSummary(env,options){
   }else if(i===1){
    heading(tr('Recent releases','Senaste versionerna'))
    for(const [v,en,se] of [
+    ['0.51.4','Voice review estimates time for the entire queue after a warm-up.','Röstgranskningen uppskattar tiden för hela kön efter uppstarten.'],
+    ['0.51.3','Round numbers and small pointers replace the yellow lines in voice tracks.','Rundnummer och små pilar ersätter de gula linjerna i röstspåret.'],
+    ['0.51.2','See round changes and jump between voice segments by tick.','Se rundbyten och hoppa mellan röstsegment med exakta startticks.'],
+    ['0.51.1','Fixed missing voice waveforms after a partial update.','Åtgärdade tomma vågformer efter en ofullständig uppdatering.'],
+    ['0.51.0','Open in CS2 launches a verified demo via Steam on Windows.','Öppna i CS2 startar en kontrollerad demo via Steam på Windows.'],
+    ['0.50.3','CS2 copies the displayed segment start by default. Choose Playhead or Selection start for a more specific jump.','CS2 kopierar den visade segmentstarten som standard. Välj Spelposition eller Markeringens start för ett mer specifikt hopp.'],
+    ['0.50.2','Players are grouped by team in Review & report. Your team appears first when identified.','Spelarlistan i Granska & rapportera är uppdelad efter lag. Ditt lag visas först när det kan identifieras.'],
+    ['0.50.1','Broader voice matching and remaining time based on measured segment processing.','Bredare röstsökning och återstående tid baserad på uppmätt bearbetning av segment.'],
     ['0.50.0 · Public Beta','Getting started, privacy guide and local diagnostics preview.','Kom igång, integritetsguide och förhandsvisning av felsökningsfil.'],
     ['0.49.0','Faster searches and waveform drawing. Improved manual folder scans.','Snabbare sökning och ritning av vågformer. Förbättrad manuell mappsökning.'],
     ['0.48.0','Quick actions with Ctrl+K and a separate row for player tools.','Snabbval med Ctrl+K och en egen rad för spelarverktyg.'],

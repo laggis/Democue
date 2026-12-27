@@ -165,6 +165,47 @@ const matchTools=(()=>{
  search.ariaLabel=search.placeholder=tr('Player or SteamID64','Spelare eller SteamID64')
  $('count').after(search);$('people').after(empty);empty.id='playerEmpty'
  const players=()=>Object.values(data?.Players||{}).filter(p=>p.btn)
+ // Reuse Voice review's fixed team membership, including players without audio.
+ // Keep the original controls alive when the profile changes.
+ let groups=[],profile=null
+ function orderTeams(){
+  const my=window.deviceOptions.Custom.MyID||''
+  if(profile===my)return
+  profile=my
+  const mine=groups.find(g=>my&&g.members.some(p=>String(p.ID)===my))
+  for(const g of groups){
+   const own=g===mine&&g.side!==0
+   g.mine.hidden=!own
+   if(own)$('people').prepend(g.node)
+  }
+  if(!mine?.side&&groups.length)$('people').append(...groups.map(g=>g.node))
+ }
+ function groupPlayers(){
+  const {sides,starting}=voiceTeams(data)
+  const list=players().sort((a,b)=>a.Slot-b.Slot)
+  groups=[];profile=null
+  for(const side of [3,2,0]){
+   const members=list.filter(p=>{
+    const value=sides.get(p.ID)
+    return side?value===side:value!==2&&value!==3
+   })
+   if(!members.length)continue
+   const node=el('div',''),head=el('div',''),mine=el('span',tr('My team','Mitt lag')),count=el('span','')
+   const name=side?tr('Team ','Lag ')+(side===3?'1':'2'):tr('Unknown team','Okänt lag')
+   node.className='playerTeam';node.dataset.side=side
+   node.setAttribute('role','group');node.ariaLabel=name
+   head.className='playerTeamHead';mine.className='ownTeam';count.className='teamSize'
+   head.append(el('b',name),mine,count)
+   if(side){
+    const code=side===3?'CT':'T'
+    head.append(el('small',(starting?tr('Started as ','Började som '):tr('Match stats · ','Matchstatistik · '))+code))
+   }
+   node.append(head,...members.map(p=>p.btn.closest('.person')))
+   groups.push({side,node,members,count,mine})
+  }
+  $('people').replaceChildren(...groups.map(g=>g.node))
+  orderTeams()
+ }
  function filter(){
   const q=search.value.trim().toLowerCase(),list=players()
   let n=0
@@ -172,6 +213,11 @@ const matchTools=(()=>{
    const show=p.Name.toLowerCase().includes(q)||String(p.ID).includes(q)
    p.btn.closest('.person').hidden=!show
    if(show)n++
+  }
+  for(const {node,members,count} of groups){
+   const visible=members.filter(p=>!p.btn.closest('.person').hidden).length
+   node.hidden=!visible
+   count.textContent=(q?visible+' / ':'')+members.length
   }
   empty.hidden=n>0
   $('count').textContent=tr('Players','Spelare')+' · '+(q?n+' / ':'')+list.length
@@ -194,6 +240,7 @@ const matchTools=(()=>{
  }
  function update(){
   if(!data||!selected?.btn)return
+  orderTeams()
   const my=window.deviceOptions.Custom.MyID
   for(const p of players()){
    p.btn.querySelector('.youTag')?.remove()
@@ -248,8 +295,8 @@ const matchTools=(()=>{
   }catch{msg.textContent=tr('Could not save. Try again.','Kunde inte spara. Försök igen.')}
   finally{save.disabled=cancel.disabled=txt.disabled=false}
  }
- function clear(){images.clear();target=null;photo.replaceChildren();file.value='';txt.value='';search.value='';editor.close()}
- function mount(){label();filter()}
+ function clear(){groups=[];profile=null;images.clear();target=null;photo.replaceChildren();file.value='';txt.value='';search.value='';editor.close()}
+ function mount(){label();groupPlayers();filter()}
  return {clear,mount,update}
 })()
 
@@ -281,7 +328,7 @@ function mountQuickNavigation(){
  field.ariaLabel=field.placeholder;field.autocomplete='off';field.autofocus=true
  close.ariaLabel=tr('Close','Stäng');close.onclick=()=>modal.close()
  bar.append(field,close);modal.append(bar,list);document.body.append(modal)
- const ids=['view-overview','view-review','view-analytics','view-highlights','view-replay','view-stats','find','open','ppLibrary','studyLibrary','compareLibrary','navlib','navDash','navReports','favs','navdl','navFaceit','helpOpen','settingsButton']
+ const ids=['view-overview','view-review','view-analytics','view-highlights','view-replay','view-stats','find','open','ppLibrary','studyLibrary','compareLibrary','navlib','navDash','navReports','favs','navdl','navFaceit','openCS2','helpOpen','settingsButton']
  const available=b=>b&&!b.disabled&&b.getClientRects().length&&!b.closest('[inert],[hidden]')
  function refresh(){
   list.replaceChildren()

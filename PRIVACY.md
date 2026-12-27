@@ -21,3 +21,7 @@ Opening external links contacts the destination. Uploading a clip or submitting 
 Open Help → Diagnostics to review the exact file before saving. DemoCue writes the release version, channel and yes/no indicators for local speech files, secure context and browser interfaces. The speech checks only detect non-empty files at startup. The transcription worker separately verifies its required assets before use.
 
 The file excludes player and account identifiers, file paths, URLs, feedback text, logs, timestamps, recordings, transcripts and match contents. Browser capabilities may still reveal details about your setup. Saving uses your browser’s download location. You decide whether to share the file and must delete downloaded copies separately.
+
+## Open in CS2
+
+Only a deliberate request launches Steam. Standard local .dem files can play directly. Compressed files, files you locate manually and names unsuitable for a console command use a local playback copy in the saved match directory. A prepared copy may use up to 4 GiB. Additional temporary space may be needed when selecting a file manually. DemoCue attempts to remove copies older than 24 hours at startup. Removing the saved match also removes its copy. Original files are left untouched. Steam and CS2 receive a local path and may connect to their own services. The optional clipboard command contains a path that may include your Windows username.

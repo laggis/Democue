@@ -341,6 +341,8 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 		return privateData(true)
 	case "custom":
 		return saveCustom(w, r)
+	case "play-local":
+		return launchMatch(w, r, key)
 	case "pick-folder":
 		return pickFolder()
 	case "cleanup-preview":

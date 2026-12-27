@@ -1,4 +1,12 @@
-DemoCue 0.50.0
+DemoCue 0.51.4
+
+Choose Open in CS2 at the top of a match on Windows. DemoCue checks your demo folders for the original file and verifies its contents against the import. If asked, locate the exact file you imported, including its original compression. Steam receives a launch request for CS2 and the demo. When CS2 is already open or the launch does not start playback, choose Copy playdemo and paste it into the developer console. Use the separate tick button once playback starts. Only open demos from trusted sources.
+
+In the voice player, CS2 now copies the displayed segment start by default. Choose Playhead or Selection start for an estimated tick within the audio. The button shows its target and confirms the command after copying. The separate −5 s button subtracts five seconds from that target. Replay and report actions still use the playhead. Switching players resets the CS2 target to Segment start. The player compensates for microsecond rounding near segment boundaries.
+
+Review & report groups players by team. Team 1 started as CT and Team 2 started as T when the opening round is available. Otherwise, labels use match statistics. Set your SteamID64 in Settings → Library to put your team first. Search shows matching players and counts within each group. Players without reliable team information appear separately.
+
+Voice review now starts with Broader matching enabled. Turn it off to compare results without running Whisper again. The filter recognizes more English and Swedish insults and can flag a phrase across two lines of one recording up to 0.65 seconds apart. Check the original audio. Split hits show the next line separately and require manual review. Whisper may still miss or mishear words. Progress counts uncached segments. The approximate time appears after three timed transcription requests and updates during the scan.
 
 Select Help → Get started to import a first demo. Open Help from any match or find it with Ctrl+K. Release history summarizes recent changes. Privacy explains local storage and links to Privacy Center. Diagnostics previews the exact JSON file you can save and share manually.
 

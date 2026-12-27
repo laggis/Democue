@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.51.4 · Voice review timing
+
+The estimate covers the entire selection. It excludes the first Whisper run, limits the impact of isolated slow segments, accounts for silent segments and rounds the displayed duration.
+
+## 0.51.3 · Voice timeline readability
+
+Round numbers and short pointers replace full-height lines. The active segment is underlined. Adjacent segments in another round use bold text.
+
+## 0.51.2 · Voice timeline
+
+Amber markers show round changes in compressed audio. Hover to preview the segment start, or choose an adjacent segment to pause at its recorded tick. The active segment is highlighted.
+
+## 0.51.1 · Voice waveform recovery
+
+Voice playback and waveform decoding now work even if an older replay module lacks the voice tick controls. This update includes the complete voice tick controls for upgrades from 0.50.2.
+
+## 0.51.0 · Open in CS2
+
+Choose Open in CS2 at the top of a match on Windows. DemoCue checks your demo folders for the original file and verifies its contents against the import. If asked, locate the exact file you imported, including its original compression. Steam receives a launch request for CS2 and the demo. When CS2 is already open or the launch does not start playback, choose Copy playdemo and paste it into the developer console. Use the separate tick button once playback starts. Only open demos from trusted sources.
+
+## 0.50.3 · Voice tick copying
+
+In the voice player, CS2 now copies the displayed segment start by default. Choose Playhead or Selection start for an estimated tick within the audio. The button shows its target and confirms the command after copying. The separate −5 s button subtracts five seconds from that target. Replay and report actions still use the playhead. Switching players resets the CS2 target to Segment start. The player compensates for microsecond rounding near segment boundaries.
+
+## 0.50.2 · Team roster
+
+Review & report groups players by team. Team 1 started as CT and Team 2 started as T when the opening round is available. Otherwise, labels use match statistics. Set your SteamID64 in Settings → Library to put your team first. Search shows matching players and counts within each group. Players without reliable team information appear separately.
+
+## 0.50.1 · Voice review
+
+Voice review now starts with Broader matching enabled. Turn it off to compare results without running Whisper again. The filter recognizes more English and Swedish insults and can flag a phrase across two lines of one recording up to 0.65 seconds apart. Check the original audio. Split hits show the next line separately and require manual review. Whisper may still miss or mishear words. Progress counts uncached segments. The approximate time appears after three timed transcription requests and updates during the scan.
+
 ## 0.50.0 · Public Beta
 
 Select Help → Get started to import a first demo. Open Help from any match or find it with Ctrl+K. Release history summarizes recent changes. Privacy explains local storage and links to Privacy Center. Diagnostics previews the exact JSON file you can save and share manually.

@@ -76,6 +76,7 @@ function halt(){
  $('rpPlay').textContent=tr('Play','Spela')
 }
 function reset(){
+ voiceOwner=null;copySequence++;receipt.textContent=''
  cameraUI.reset()
  saveProgress();progressKey=lastProgress="";dirtyProgress=false
  matchViews.resetView();study.endStudy()
@@ -824,8 +825,8 @@ $('rpVoice').onclick=()=>{
 }
 jump.onclick=()=>{
  leaveNative()
- let m=at(audio.currentTime),target=m.Tick+(audio.currentTime-m.Offset)*rate
- if(target<origin||target>end){$('note').textContent=tr('No replay at this time.','Ingen replay vid denna tid.');return}
+ const target=voiceTarget(selected,audio.currentTime,"cursor",rate)
+ if(target==null||target<origin||target>end){$('note').textContent=tr('No replay at this time.','Ingen replay vid denna tid.');return}
  halt();audio.pause();matchViews.open('replay');mode.value='solo';voiceControls();layout();goTo(target);panel.scrollIntoView({block:'start'})
 }
 cv.onclick=e=>{
@@ -865,10 +866,75 @@ function csButtons(source){
  return box
 }
 $('rpTicks').after(csButtons(()=>tick))
-jump.after(csButtons(()=>{
- const m=at(audio.currentTime)
- return m.Tick+Math.max(0,audio.currentTime-m.Offset)*(data.Replay?.Rate||64)
-}))
+// Display and copy the same snapshot. A media clock can advance while the
+// browser waits for a click, or round a seek to the previous microsecond.
+function voiceTarget(p,position,mode,hz){
+ const marks=p?.Marks
+ if(!marks?.length||!Number.isFinite(hz)||hz<=0)return null
+ const t=mode==='selection'?p.clip?.[0]:position
+ if(!Number.isFinite(t)||t<0)return null
+ const m=voiceMarker(marks,t)
+ if(!Number.isSafeInteger(m.Tick)||m.Tick<0)return null
+ const tick=mode==='segment'?m.Tick:m.Tick+Math.max(0,Math.round((t-m.Offset)*hz))
+ return Number.isSafeInteger(tick)?tick:null
+}
+const voiceMode=el('select','')
+voiceMode.id='csVoiceMode'
+voiceMode.ariaLabel=tr('CS2 jump target','Hoppa till i CS2')
+voiceMode.add(new Option(tr('Segment start','Segmentstart'),'segment'))
+voiceMode.add(new Option(tr('Playhead','Spelposition'),'cursor'))
+voiceMode.add(new Option(tr('Selection start','Markeringens start'),'selection'))
+let voiceOwner=null,shownTick=null,shownRate=null,copySequence=0
+const voicePair=el('span',''),receipt=el('small','')
+voicePair.className='csPair voicePair'
+receipt.id='csVoiceReceipt';receipt.setAttribute('role','status')
+const voiceKeys=[0,5].map(lead=>{
+ const b=el('button','')
+ b.type='button'
+ b.onclick=async()=>{
+  if(voiceOwner!==selected||b.disabled)return
+  const cmd=b.dataset.command
+  if(!cmd)return
+  const seq=++copySequence
+  receipt.textContent=''
+  try{
+   await navigator.clipboard.writeText(cmd)
+   if(seq===copySequence){
+    receipt.textContent=tr('Copied · ','Kopierat · ')+cmd
+    setTimeout(()=>{if(seq===copySequence)receipt.textContent=''},4000)
+   }
+  }catch{
+   if(seq===copySequence){
+    receipt.textContent=tr('Copy manually · ','Kopiera manuellt · ')+cmd
+    prompt(tr('Copy CS2 command','Kopiera CS2-kommando'),cmd)
+   }
+  }
+ }
+ voicePair.append(b)
+ return b
+})
+const csVoice=el('div','')
+csVoice.id='csVoice';csVoice.append(voiceMode,voicePair,receipt)
+jump.after(csVoice)
+function showVoiceTick(position){
+ if(voiceOwner!==selected){
+  voiceOwner=selected;voiceMode.value='segment';shownTick=undefined
+  copySequence++;receipt.textContent=''
+ }
+ if(voiceMode.options[2].disabled!==!selected?.clip)voiceMode.options[2].disabled=!selected?.clip
+ if(!selected?.clip&&voiceMode.value==='selection')voiceMode.value='segment'
+ const hz=data?.Replay?.Rate||64
+ const next=voiceTarget(selected,position,voiceMode.value,hz)
+ if(next===shownTick&&hz===shownRate)return
+ shownTick=next;shownRate=hz
+ for(const [i,b] of voiceKeys.entries()){
+  const cmd=csCommand(next,hz,i*5)
+  b.disabled=!cmd;b.dataset.command=cmd
+  b.textContent=i?'−5 s':'CS2 · '+(next??'—')
+  b.title=b.ariaLabel=cmd?tr('Copy ','Kopiera ')+cmd:tr('Tick unavailable','Tick saknas')
+ }
+}
+voiceMode.onchange=()=>showVoiceTick(audio.currentTime)
 const stream=el('details','')
 stream.id='reviewStream'
 stream.innerHTML=`<summary>${tr('Incident timeline','Händelsetidslinje')} <small id=incN></small></summary>
@@ -929,5 +995,5 @@ $('incMore').onclick=()=>showTimeline(true)
 /*CAMERA*/
 mountQuickNavigation()
 /*HELP*/
-window.replay={resume:matchViews.resume,study:study.open,paintFlags:speechUI.paintFlags,openView:matchViews.open,report:reportUI,reset,mount,setPlayer,halt,leaveNative}
+window.replay={showVoiceTick,resume:matchViews.resume,study:study.open,paintFlags:speechUI.paintFlags,openView:matchViews.open,report:reportUI,reset,mount,setPlayer,halt,leaveNative}
 })()

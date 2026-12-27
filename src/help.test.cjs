@@ -9,7 +9,7 @@ const env={location:forbidden,navigator:{userAgent:forbidden},VideoEncoder:class
 const options={SpeechWorker:true,SpeechModel:false,DefaultFolder:forbidden,Custom:{MyID:forbidden}}
 const result=JSON.parse(scope.diagnosticSummary(env,options))
 assert.deepEqual(result,{
- version:'0.50.0',channel:'public-beta',speechWorkerPresent:true,speechModelPresent:false,
+ version:'0.51.4',channel:'public-beta',speechWorkerPresent:true,speechModelPresent:false,
  secureContext:true,audioDecoder:false,videoEncoder:true,audioEncoder:false,mediaRecorder:false,
  webgl2Interface:false,screenCapture:false
 })

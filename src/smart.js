@@ -163,6 +163,74 @@ const smartLibrary=(()=>{
 })()
 
 // Peaks are immutable for a decoded track. Keep just the visible envelope.
+// The audio clock excludes gaps. Only recorded marker starts have exact ticks.
+const voiceTimeline=(()=>{
+ const sv=document.documentElement.lang==='sv',preview=el('span',''),row=el('div','')
+ preview.id='voiceHint';preview.hidden=true;$('scope').append(preview)
+ row.id='voiceNeighbors';$('overview').after(row)
+ const label=m=>'R'+m.Round+' · '+time(Math.max(0,m.Time))+' · Tick '+m.Tick
+ function update(m){
+  const list=selected.Marks,i=list.indexOf(m)
+  row.replaceChildren()
+  for(const [delta,title] of [[-1,sv?'‹ Föregående':'‹ Previous'],[1,sv?'Nästa ›':'Next ›']]){
+   const n=list[i+delta]
+   if(!n)continue
+   const b=el('button',title+'  '+label(n))
+   b.type='button'
+   b.classList.toggle('roundJump',n.Round!==m.Round)
+   b.onclick=()=>{audio.pause();seek(n.Offset)}
+   row.append(b)
+  }
+  const box=$('marks'),btn=m.btn
+  if(btn&&box.clientHeight){
+   const b=btn.getBoundingClientRect(),r=box.getBoundingClientRect()
+   if(b.top<r.top||b.bottom>r.bottom)box.scrollTop+=b.top-r.top-(r.height-b.height)/2
+  }
+ }
+ function paintSegments(c,x,w,h,m){
+  let labelEnd=-6,previous
+  c.save()
+  for(let i=0;i<selected.Marks.length;i++){
+   const a=selected.Marks[i],left=x(a.Offset)
+   if(left>w)break
+   const end=x(selected.Marks[i+1]?.Offset??selected.Seconds)
+   const change=previous!==a.Round
+   previous=a.Round
+   if(end<0)continue
+   if(a===m){
+    c.fillStyle='#57dfdc22';c.fillRect(left,19,end-left,h-19)
+    c.fillStyle='#67e4df';c.fillRect(left,h-4,end-left,4)
+   }
+   if(left<0)continue
+   if(!change){
+    c.fillStyle='#8496a7';c.fillRect(left,h-6,1,6)
+    continue
+   }
+   // Keep pointers and labels on separate rows so close rounds stay distinct.
+   const pos=Math.max(4,Math.min(w-4,left))
+   c.fillStyle='#c2cfdb'
+   c.beginPath();c.moveTo(pos-3,35);c.lineTo(pos+3,35);c.lineTo(pos,39);c.fill()
+   const text='R'+a.Round,width=c.measureText(text).width
+   const start=Math.max(4,Math.min(w-width-4,pos-width/2))
+   if(start>=labelEnd+6&&start+width<=w){
+    c.fillStyle='#d3dfe9';c.fillText(text,start,31);labelEnd=start+width
+   }
+  }
+  c.restore()
+ }
+ function hide(){preview.hidden=true}
+ wave.addEventListener('pointermove',e=>{
+  if(!selected?.Seconds||drag||e.pointerType==='touch')return hide()
+  const t=pointer(e),m=at(t)
+  if(!m)return hide()
+  preview.textContent=stamp(t)+(sv?' · Segmentstart ':' · Segment start ')+label(m)
+  preview.hidden=false
+  const b=wave.getBoundingClientRect()
+  preview.style.left=clamp(e.clientX-b.left-preview.offsetWidth/2,0,Math.max(0,b.width-preview.offsetWidth))+'px'
+ })
+ for(const event of ['pointerleave','pointerdown','pointercancel'])wave.addEventListener(event,hide)
+ return {update,paintSegments,hide}
+})()
 function waveformBars(values,start,length,width){
  const bars=new Float64Array(Math.ceil(width/3))
  for(let i=0;i<width;i+=3){

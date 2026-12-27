@@ -1,6 +1,6 @@
 # DemoCue
 
-**CS2 demo review for Windows x64 · 0.50.0 Public Beta · GPL-3.0-only**
+**CS2 demo review for Windows x64 · 0.51.4 Public Beta · GPL-3.0-only**
 
 Find a moment in a match, hear one player at a time and turn the relevant audio into a clip. DemoCue runs locally in your browser. The official build is free, with no ads, subscription or required account.
 
@@ -8,7 +8,7 @@ Find a moment in a match, hear one player at a time and turn the relevant audio 
 
 ## Quick start
 
-Choose **DemoCue-v0.50.0-Windows-x64-Full.zip** for transcription or **DemoCue-v0.50.0-Windows-x64-Core.zip** for a smaller download. The source archive is for developers. The interface supports English and Swedish.
+Choose **DemoCue-v0.51.4-Windows-x64-Full.zip** for transcription or **DemoCue-v0.51.4-Windows-x64-Core.zip** for a smaller download. The source archive is for developers. The interface supports English and Swedish.
 
 Extract a Windows ZIP into a new folder. Run **DemoCue.exe** and open [localhost:47831](http://localhost:47831/) if needed. Keep the console open while reviewing. Close it to quit.
 
@@ -20,6 +20,10 @@ Extract a Windows ZIP into a new folder. Run **DemoCue.exe** and open [localhost
 1. Select **Add demo** and choose a .dem, .dem.zst, .dem.bz2 or .dem.gz file.
 2. Open **Review & report** and choose a player. Voice availability depends on the recording. Keep the Full package's speech folder beside the EXE for transcription.
 3. Listen to the original audio before quoting a transcript. Words and timing can be wrong. Recorded paths approximate the map. Reports and outcomes are recorded manually.
+
+## Open in CS2
+
+Choose Open in CS2 at the top of a match on Windows. DemoCue checks your demo folders for the original file and verifies its contents against the import. If asked, locate the exact file you imported, including its original compression. Steam receives a launch request for CS2 and the demo. When CS2 is already open or the launch does not start playback, choose Copy playdemo and paste it into the developer console. Use the separate tick button once playback starts. Only open demos from trusted sources.
 
 ## Where to start
 

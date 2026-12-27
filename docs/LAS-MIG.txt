@@ -1,4 +1,12 @@
-DemoCue 0.50.0
+DemoCue 0.51.4
+
+Välj Öppna i CS2 högst upp i en match i Windows. DemoCue söker i dina demomappar och kontrollerar att innehållet stämmer med importen. Om du behöver välja filen igen ska du välja exakt den fil du importerade, med samma komprimering. DemoCue ber Steam att starta CS2 med demot. Om CS2 redan körs eller uppspelningen inte startar, välj Kopiera playdemo och klistra in kommandot i utvecklarkonsolen. Använd den separata tickknappen när uppspelningen har startat. Öppna bara demon från källor du litar på.
+
+I röstspelaren kopierar CS2 nu den visade segmentstarten som standard. Välj Spelposition eller Markeringens start för ett uppskattat tick i ljudet. Knappen visar målet och bekräftar det kopierade kommandot. Den separata knappen −5 s drar av fem sekunder från målet. Replay och rapport använder fortfarande spelpositionen. Spelarbyte återställer CS2 till Segmentstart. Spelaren kompenserar för avrundning på mikrosekundnivå vid segmentgränser.
+
+Granska & rapportera grupperar spelarna lagvis. Lag 1 började som CT och lag 2 som T när första rundan finns tillgänglig. Annars används matchstatistiken. Ange ditt SteamID64 under Inställningar → Bibliotek för att visa ditt lag först. Sökningen visar träffar per lag. Spelare utan säker lagtillhörighet visas separat.
+
+Bredare sökning är på från början i Röstgranskning. Du kan slå av den för att jämföra träffarna utan att köra Whisper igen. Filtret känner igen fler engelska och svenska förolämpningar och söker även över två textrader med högst 0,65 sekunders mellanrum i samma inspelning. Nästa rad visas separat och delade träffar kräver manuell granskning. Kontrollera ljudet eftersom Whisper kan missa eller höra fel. Förloppet räknar segment som återstår att granska. Ungefärlig tid visas efter tre uppmätta transkriberingar och uppdateras under sökningen.
 
 Välj Hjälp → Kom igång för att importera din första demo. Öppna Hjälp i en match eller sök med Ctrl+K. Versionshistorik visar de senaste ändringarna. Integritet förklarar lokal lagring och länkar till integritetscentret. Felsökning förhandsvisar exakt den JSON-fil du kan spara och dela själv.
 

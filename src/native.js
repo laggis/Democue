@@ -89,3 +89,61 @@ shareButton.onclick=async()=>{
  }
 }
 window.addEventListener('pagehide',leaveNative)
+
+// Launch only the selected library entry. The browser never supplies a command or path.
+;(()=>{
+ const title=tr('Open in CS2','Öppna i CS2')
+ const open=el('button','▶ '+title),dlg=el('dialog',''),head=el('div','')
+ open.id='openCS2';open.className='primary';open.setAttribute('aria-haspopup','dialog')
+ $('home').before(open)
+ dlg.id='csLaunch';dlg.ariaLabel=title
+ const close=el('button','×'),name=el('b',''),status=el('p',''),footer=el('div','')
+ const input=el('input',''),choose=el('button',tr('Locate demo…','Leta upp demo…'))
+ const cmd=el('code',''),copyBtn=el('button',tr('Copy playdemo','Kopiera playdemo')),copied=el('small','')
+ const retry=el('button',tr('Retry','Försök igen'))
+ input.type='file';input.accept='.dem,.zst,.gz,.bz2';input.hidden=true
+ head.className='between';footer.className='tools'
+ close.ariaLabel=tr('Close','Stäng');status.setAttribute('role','status');copied.setAttribute('role','status')
+ head.append(el('h2',title),close);footer.append(input,choose,retry,copyBtn,copied)
+ dlg.append(head,name,status,cmd,footer);document.body.append(dlg)
+ let task=null,entry=null
+ dlg.onkeydown=e=>e.stopPropagation()
+ close.onclick=()=>dlg.close()
+ dlg.onclose=()=>{task?.abort();task=entry=null;cmd.textContent='';input.value=''}
+ choose.onclick=()=>input.click()
+ retry.onclick=()=>run()
+ input.onchange=()=>{const f=input.files[0];input.value='';if(f)run(f)}
+ copyBtn.onclick=()=>copy(cmd.textContent,'csLaunchCopied')
+ copied.id='csLaunchCopied'
+ async function run(file){
+  if(task||!entry||entry!==data||!dlg.open)return
+  const job=task=new AbortController()
+  choose.hidden=retry.hidden=copyBtn.hidden=cmd.hidden=true
+  copied.textContent=cmd.textContent=''
+  status.textContent=tr('Checking the original and preparing the demo…','Kontrollerar originalfilen och förbereder demot…')
+  try{
+   const res=await fetch('play-local?key='+encodeURIComponent(entry.Key)+'&start=1'+(file?'&pick=1':''),{method:'POST',headers:{'X-DemoCue':'1'},body:file||null,signal:job.signal})
+   if(!res.ok)throw Error((await res.text()).trim())
+   const result=await res.json()
+   if(task!==job)return
+   const messages={
+    running:tr('CS2 is already running. Paste this command in the CS2 console.','CS2 körs redan. Klistra in kommandot i CS2-konsolen.'),
+    sent:tr('Launch request sent to Steam. If the demo does not start, paste this command in the CS2 console.','Startbegäran skickad till Steam. Om demot inte startar, klistra in kommandot i CS2-konsolen.'),
+    missing:tr('Steam was not found. Open CS2 and paste this command in the console.','Steam hittades inte. Öppna CS2 och klistra in kommandot i konsolen.'),
+    unsupported:tr('Automatic launch requires Windows. Paste this command in the CS2 console.','Automatisk start kräver Windows. Klistra in kommandot i CS2-konsolen.')
+   }
+   status.textContent=(messages[result.Status]||tr('Could not launch Steam. Use the CS2 console.','Kunde inte starta Steam. Använd CS2-konsolen.'))+(result.Prepared?tr(' A local playback copy was created.',' En lokal uppspelningskopia skapades.'):'')
+   cmd.textContent=result.Command;cmd.hidden=copyBtn.hidden=false
+  }catch(e){
+   if(task!==job||job.signal.aborted)return
+   const missing=['locate-demo','different-demo'].includes(e.message)
+   status.textContent=missing?(e.message==='different-demo'?tr('This file does not match. ','Filen matchar inte. '):'')+tr('Choose the original file you imported. DemoCue will verify it and try to open it in CS2.','Välj originalfilen du importerade. DemoCue kontrollerar den och försöker öppna den i CS2.'):tr('Unable to prepare demo. Check disk space and close any previous playback.','Kunde inte förbereda demot. Kontrollera ledigt diskutrymme och avsluta eventuell tidigare uppspelning.')
+   choose.hidden=false;retry.hidden=false
+  }finally{if(task===job)task=null}
+ }
+ open.onclick=()=>{
+  if(!data?.Key||busy||encoding||dlg.open)return
+  halt();audio.pause();stopFlight();entry=data;name.textContent=data.File
+  dlg.showModal();run()
+ }
+})()
