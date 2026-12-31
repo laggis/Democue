@@ -1,3 +1,15 @@
+// Stable sorting preserves the active order for regular matches and older
+// favorites that predate StarredAt. Keep the underlying catalog chronological.
+function favoritesFirst(a,b){
+ return Number(!!b.Star)-Number(!!a.Star)||(a.Star?(b.StarredAt||0)-(a.StarredAt||0):0)
+}
+async function toggleFavorite(item){
+ const state=await api('star?key='+item.Key)
+ for(const target of [item,catalog.find(x=>x.Key===item.Key)]){
+  if(target){target.Star=state.Star;target.StarredAt=state.StarredAt||0}
+ }
+ return state
+}
 // The match owns its labels. Removing the last membership removes an empty collection.
 const smartLibrary=(()=>{
  const sv=document.documentElement.lang==='sv',t=(en,se)=>sv?se:en

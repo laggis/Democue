@@ -19,3 +19,13 @@ testMatch.CT=8
 const draw=summary(testMatch,'p')
 assert.equal(draw.w+draw.l,0)
 assert.deepEqual(sum([first,second,draw]),{k:60,d:0,h:30,dmg:6300,rounds:58,kr:0,kast:0,w:1,l:1})
+const [fromDemo,updateLink]=new Function(code.split('const finder=')[0]+';return [demoRoomID,setDemoRoomLink]')()
+for(const ext of ['-1-1.dem.zst','-2-1 (1).dem.zst','-1-1.dem (2).zst','.dem','.dem.bz2','.dem.gz',' (2).dem'])assert.equal(fromDemo(id.toUpperCase()+ext),id)
+for(const name of [undefined,'mirage.dem',id+'.exe',id+'.dem.zst.part','bad/'+id+'.dem',id+'-test.dem'])assert.equal(fromDemo(name),'')
+const link={removeAttribute(k){delete this[k]}}
+updateLink(link,id+'-1-1.dem.zst')
+assert.equal(link.hidden,false)
+assert.equal(link.href,'https://www.faceit.com/en/cs2/room/'+id)
+updateLink(link,'cache.dem')
+assert.equal(link.hidden,true)
+assert.equal(link.href,undefined)

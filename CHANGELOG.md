@@ -1,5 +1,255 @@
 # Changelog
 
+## 1.0.0 · Official Release
+
+- First stable release for Windows x64. Review recorded voice, match chat and possible AFK events together, then verify the context before creating a report.
+- A one-time welcome for returning users and an updated first-run guide in English and Swedish.
+- Cleaner Windows archives. Extract the package and launch DemoCue.exe. Full Update users keep their existing speech folder. All application notices are grouped in Licenses.
+- The update checker now compares installed version 1.0.0 with future stable releases.
+
+### Steam Workshop description
+
+**DemoCue 1.0 · CS2 demo review for Windows x64**
+
+Want to hear one teammate without replaying the entire match? Open a CS2 demo, select a player and jump straight to the round you want. Save a match for later, bookmark a moment or export an MP4 clip.
+
+- Listen to individual recorded voices and search match chat.
+- Review possible AFK events, player movement, heatmaps and highlights.
+- Check flagged moments in context and prepare a report with quotes and timestamps.
+- Use optional local Whisper transcription with CPU or Vulkan and optional multilingual text analysis.
+
+DemoCue is free and open source. No account is required. Voice availability depends on the demo. Check the original recording before reporting. Reports are submitted manually.
+
+Downloads and source code: https://github.com/laggis/Democue
+
+## 0.99.0 · Release Candidate
+
+- Help → Diagnostics checks local model availability and browser codec support on demand. The JSON export still contains only the previewed fields.
+- The update checker distinguishes standalone Full, Full Update and Core packages.
+- Added release consistency checks and upgrade tests.
+
+## 0.98.0 · Performance & Memory Optimization
+
+- Keep an idle local Toxicity worker for up to two minutes between analyses. Drop pending work on match changes and unload on model changes.
+- Group identical chat and transcript texts per match and update only the corresponding rows when scores arrive.
+- Show separate Whisper and Toxicity timings on the dashboard.
+
+## 0.97.0 · Smart AI Review Dashboard
+
+Review voice matches, chat and possible AFK by priority and player in Overview. Local AI can surface additional chat for manual review. Reviewed marks are saved with the match, including marks for matching voice results after rescanning.
+
+## 0.96.3 · Chat playback
+
+Chat actions now offer CS2 −5 s first and Exact second. Reports retain the original tick. New imports identify all and team channels and use recorded round starts for chat. Reimport the same original file to refresh older chat metadata. CS2 hides team chat in demo playback.
+
+## 0.96.2 · AI Integration Polish
+
+Voice review shows separate Whisper and text model choices, installation status and a shortcut to manage files. Changes to AI context are saved immediately for both voice matches and chat.
+
+## 0.96.1 · Matchroom Shortcut
+
+Open FACEIT Matchroom beside Open in CS2. The shortcut appears only for recognized FACEIT demo filenames and opens a new tab on click.
+
+## 0.96.0 · Smart AI Context Detection
+
+Optional local text classification for chat and voice matches. Standard remains the default. Separate load and analysis timings appear in Voice & AI. All original matches are preserved.
+
+## 0.95.0 · AI Model Manager
+
+Settings > Voice & AI lets you download, verify and remove optional models. Downloads contact Hugging Face only on request. Existing speech files stay in place during updates. Voice analysis requires the Full speech worker. Restart after changing models to refresh existing sessions. Horizon Labs text models are downloads only for future use and do not change detection.
+
+## 0.94.1 · Favorites first
+
+Newly starred matches move to the top of the filtered library, including from later pages. Removing the star restores the selected sort order.
+
+## 0.94.0 · Smart Update Checker
+
+Optional startup checks, manual checks, plain-text release notes, Windows download links and a saved skipped version.
+
+## 0.93.0 · Player Behaviour Dashboard
+
+Per-player round filters, model comparison status, AFK totals and manual selection of reviewed evidence in Overview.
+
+## 0.92.0 · Smart Match Summary
+
+Overview shows filtered voice matches, flagged messages and possible AFK periods. Jump to the original event and track session progress.
+
+## 0.91.1 · Compact library actions
+
+The library clock saves a match for later. All five controls share one row.
+
+## 0.91.0 · Review Later
+
+Save local references and notes for FACEIT rooms, demo files and library matches. Open manually when ready.
+
+## 0.90.0 · Smart Chat Detection
+
+Local phrase glosses, masked terms and sender counts. Multiple labels still count as one flagged message. Quotes use original chat only.
+
+## 0.89.0 · Match Chat Review
+
+Local message checks, category labels, highlights and a flagged-only filter. Search and manual quotes keep the original message.
+
+## 0.88.0 · Advanced Toxicity Detection
+
+Expanded Russian and Ukrainian vocabulary. Balanced adds contextual review hints for mixed speech and possible taunts. These hints do not enable quick reporting.
+
+## 0.87.0 · Smart AFK Detection
+
+AFK Review adds round-start movement analysis, per-player timelines, replay navigation and reviewed evidence. Import a demo again to update older movement data.
+
+## 0.86.0 · Smart Performance Optimizer
+
+Compare repeated CPU and Vulkan trials against the active settings. Require matching words and a 5% improvement on a fresh comparison. Preload at most one upcoming voice. Low memory mode limits the pass cache and disables preloading.
+
+## 0.85.0 · Smart Performance Analyzer
+
+Local scan summary with sampled GPU average and peak, peak VRAM, first and repeated audio, effective throughput and a breakdown of elapsed time.
+
+## 0.84.0 · Smart GPU Performance Monitor
+
+Optional live GPU load and dedicated memory, actual execution engine, audio throughput and adaptive estimates for scanning and Medium verification.
+
+## 0.83.0 · Smart False Positive Reduction
+
+Narrower callout and idiom matches, quotation cues in eight languages, repeated speech warnings, optional review filter and explanations.
+
+## 0.82.0 · Advanced Voice Accuracy
+
+More phrase variants, local context and quotation cues, CS2 callout filtering, language-switch clues and uncertainty-first Medium checks.
+
+## 0.81.0 · Smart Hardware Optimization
+
+Local calibration on first scan, Windows CPU and memory details, model advice, automatic engine and thread selection, reset and manual retesting.
+
+## 0.80.0 · Performance & Stability
+
+Stream compression for large imports. Reuse decoded audio during consecutive Medium checks and index selected segments directly. Improve cancellation, cleanup and export resource handling.
+
+## 0.79.0 · Smart Report Export
+
+Player reports with General and FACEIT templates, MP4 timestamps, optional YouTube links and a configurable character warning.
+
+## 0.78.0 · Smart Evidence Clips
+
+Preview and export one subtitled replay MP4 for a player directly from the incident selection. Five seconds of context on each side, merged where overlapping.
+
+## 0.77.0 · Smart Evidence Builder
+
+Select reviewed voice incidents per player, preview and edit an English report with round numbers, approximate ticks and quotes, then copy locally. Existing drafts stay separate.
+
+## 0.76.0 · Smart Review Queue
+
+Review filtered incidents in sequence with automatic playback, optional model agreement priority, progress, keyboard shortcuts and undo.
+
+## 0.75.0 · Smart Incident Timeline
+
+Play incident markers by round, filter existing results by player and round, and track review progress without retranscribing.
+
+## 0.74.0 · Smart Incident Grouping
+
+Group same-player hits in a single round within ten seconds of the first hit. Play the original voice track together, inspect each match or review eligible quotes in a shared draft.
+
+## 0.73.0 · UI Polish & Accessibility
+
+Optional larger text and stronger contrast, clearer focus, keyboard navigation to content and labeled library and voice actions. System reduced motion applies automatically.
+
+## 0.72.0 · First-time User Guide
+
+Optional English and Swedish walkthrough for new local profiles. Reopen from Help to review demo folders, local Whisper files, playback and report drafts.
+
+## 0.71.0 · Simplified Settings
+
+Six bilingual categories, local model availability, voice and processor defaults for newly opened matches, and grouped appearance, shortcut and feature controls.
+
+## 0.70.0 · Main Navigation Redesign
+
+Grouped match navigation, direct access to Clip Creator and report drafts, and a compact main menu during matches. Ctrl K searches both menus.
+
+## 0.69.0 · Voice Review Redesign
+
+Simplified setup with three presets, collapsible advanced settings and player results, plus a More menu for each match. Report still opens a local draft only for eligible matches.
+
+## 0.68.0 · Smart Voice Verification
+
+Optional local Medium checks for Small matches, including language retries. Expand the comparison to read the Medium result. Matching text alone does not verify intent or audio accuracy.
+
+## 0.67.1 · Language Recovery Polish
+
+Recovered matches show the initial language estimate and retry language for each recording. Expand the first transcription to compare. Listen to the audio to verify the result.
+
+## 0.67.0 · Voice Review UI Overhaul
+
+Compact player ranking, optional zero-match filter, expandable language profiles and scan metrics. Match strength and language retries have distinct labels. Detection is unchanged.
+
+## 0.66.0 · Intelligent Language Profiling
+
+Duration-weighted profiles, same-round phrase clues and per-player retry language choices in Fast auto mode. The summary shows the three most frequent languages, expandable details and retry targets. Aligned the recovery checkbox.
+
+## 0.65.0 · Smart Language Recovery
+
+Fast with automatic language detection now shows per-player language counts. A bounded second pass checks uncertain recordings using the leading supported language for each player. Review-only matches are labeled separately and leave the primary transcript intact.
+
+## 0.64.0 · Adaptive Phrase Recognition
+
+Balanced and Aggressive can match a short hesitation, split words and phrases across up to three nearby lines from one recording. The review shows skipped words. An ambiguous Albanian pattern has its own listening hint without a dictionary gloss or quick report. Strict and the speech workers are unchanged.
+
+## 0.63.0 · Multilingual Intelligence
+
+Balanced and Aggressive check additional whole phrases in eight languages, including regional slang, split spellings and selected Cyrillic/Latin combinations. Review shows matched phrase languages and English dictionary hints separately from voice translation. Ambiguous callout filtering is local to the word. Strict, custom terms and the recognition engine are unchanged.
+
+## 0.62.0 · Smart Phonetic Detection
+
+Balanced and Aggressive recognize additional Albanian verb and family noun combinations, including split words and limited spelling errors. Ambiguous map calls stay behind the optional callout filter. Supported phrases found only in Verify transcript are labeled separately. Strict and the persistent engine are unchanged.
+
+## 0.61.0 · Persistent Voice Engine
+
+Windows Full reuses one local Whisper process and model per scan. Each recording gets a separate decode with no prior text prompt. Completion and cancellation release the worker. Benchmark reports first-pass and warm timings separately for each available processor. Match sensitivity is unchanged.
+
+## 0.60.0 · Voice Performance Optimization
+
+Windows Full adds optional local Vulkan acceleration with CPU fallback. Voice review includes a per-clip benchmark, CPU thread selection and support for separately downloaded multilingual Medium and Large v3 models.
+
+## 0.59.1 · Translation fixes
+
+Translation progress stays inside Review. Repetitive translations are withheld. Selected Albanian family insults have an approximate English dictionary gloss distinct from audio translation. Check the recording when these interpretations disagree.
+
+## 0.59.0 · Voice Translation
+
+English translations are available on demand in Voice review and Voice transcript. Repetitive results are collapsed. Translations are temporary and separate from captions, detection and reports.
+
+## 0.58.0 · Voice Recognition 2.0
+
+Maximum Accuracy adds optional language passes, automatic retries, high-pass filtering, bounded gain and pause-aware transcription. Different readings are available for listening separately from possible abuse.
+
+## 0.57.0 · Context-Aware Detection
+
+Voice review highlights matching words and shows the dictionary and rule. Aggressive hides ambiguous Car calls and cross-language accent variants by default. A checkbox restores them. Flag false positives locally and undo under Show dismissed.
+
+## 0.56.0 · Expanded Language Detection
+
+Expanded phrase lists for all eight languages. Match sensitivity replaces Broader matching. Balanced is the default. Aggressive adds general profanity as a separate category. Changing sensitivity filters loaded transcripts locally.
+
+## 0.55.0 · Adaptive Voice Detection
+
+Expanded phrase lists for eight languages. Broader matching handles contextual Albanian variants, split words and small spelling errors. Voice review labels text match strength and rechecks loaded transcripts when filters change.
+
+## 0.54.0 · Voice Recognition Accuracy
+
+Voice transcript shows alternate readings for overlapping speech. Standalone silence and music labels are filtered. Repeated words may trigger one shorter retry within the same recording. Broader matching recognizes more Albanian spelling variants. Review scans reuse recent language passes in memory.
+
+## 0.53.0 · Smart Multilingual Detection
+
+Voice review offers Fast, Balanced and Deep Scan. Compare alternate languages on the same recorded segment. Exact phrases, broader variants and matching wording across passes are labeled separately. Optional Whisper Small is verified locally. See README for setup and limitations.
+
+## 0.52.1 · Whisper diagnostics
+
+Voice review checks the local package before processing audio. Check Whisper identifies missing, inaccessible or mismatched files. Extract the entire Full ZIP into a new folder and keep speech next to DemoCue.exe.
+
+## 0.52.0 · Multilingual voice review
+
+Local phrase checks cover English, Swedish, Albanian, Russian, Polish, Turkish, German and Romanian. Choose a language to rescan missed speech. Changing language may replace transcript edits after confirmation. Broader matching includes spelling variants and may produce false positives. Phrase hints are separate from captions and reports. Listen before reporting.
+
 ## 0.51.4 · Voice review timing
 
 The estimate covers the entire selection. It excludes the first Whisper run, limits the impact of isolated slow segments, accounts for silent segments and rounds the displayed duration.

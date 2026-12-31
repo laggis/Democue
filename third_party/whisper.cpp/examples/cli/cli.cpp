@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "common.h"
 #include "common-whisper.h"
 
@@ -918,8 +919,25 @@ static void output_lrc(struct whisper_context * ctx, std::ofstream & fout, const
 
 static void cb_log_disable(enum ggml_log_level , const char * , void * ) { }
 
+#include "democue.hpp"
 int main(int argc, char ** argv) {
+    if (argc==4 && std::string(argv[1])=="--democue-stream") return democue_worker(argv[2],std::string(argv[3])=="gpu");
+#ifdef GGML_USE_VULKAN
+    // DemoCue ships static backends. Probe the same device Whisper selects.
+    if (argc == 2 && std::string(argv[1]) == "--democue-device") {
+        for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
+            ggml_backend_dev_t dev = ggml_backend_dev_get(i);
+            const auto type = ggml_backend_dev_type(dev);
+            if (type == GGML_BACKEND_DEVICE_TYPE_GPU || type == GGML_BACKEND_DEVICE_TYPE_IGPU) {
+                fprintf(stdout, "DEMOCUE_VULKAN=%s\n", ggml_backend_dev_description(dev));
+                return 0;
+            }
+        }
+        return 2;
+    }
+#else
     ggml_backend_load_all();
+#endif
 
 #if defined(_WIN32)
     // Set the console output code page to UTF-8, while command line arguments

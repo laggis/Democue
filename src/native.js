@@ -95,7 +95,10 @@ window.addEventListener('pagehide',leaveNative)
  const title=tr('Open in CS2','Öppna i CS2')
  const open=el('button','▶ '+title),dlg=el('dialog',''),head=el('div','')
  open.id='openCS2';open.className='primary';open.setAttribute('aria-haspopup','dialog')
- $('home').before(open)
+ const room=el('a',tr('FACEIT Matchroom ↗','FACEIT-matchrum ↗'))
+ room.id='matchRoomLink';room.hidden=true;room.target='_blank'
+ room.rel='noopener noreferrer';room.referrerPolicy='no-referrer'
+ $('home').before(open,room)
  dlg.id='csLaunch';dlg.ariaLabel=title
  const close=el('button','×'),name=el('b',''),status=el('p',''),footer=el('div','')
  const input=el('input',''),choose=el('button',tr('Locate demo…','Leta upp demo…'))

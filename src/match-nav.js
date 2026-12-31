@@ -5,13 +5,20 @@ const matchViews=(()=>{
  work.append(rail,body)
  const overview=el('div','');overview.id='moPage'
  body.append(overview,review,analysisBox,$('hlBox'),node,$('board'))
- review.append($('vsPanel'),$('grid'))
+ review.append($('vsTranslating'),$('vsPanel'),$('grid'))
  function button(id,label,path){
   const b=el('button','');b.id=id;b.title=b.ariaLabel=label
   b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
   b.append(el('span',label));rail.append(b);return b
  }
+ const heading=el('div','')
+ heading.className='railHeading'
  const fold=button('foldRail',tr('Collapse menu','Fäll ihop menyn'),'M3 4h18v16H3z M9 4v16 M16 9l-3 3 3 3')
+ heading.append(el('strong',tr('This match','Den här matchen')),fold)
+ rail.append(heading)
+ const crumb=el('span','')
+ crumb.id='matchLocation'
+ $('location').after(crumb)
  function folding(mini){
   work.classList.toggle('folded',mini)
   fold.setAttribute('aria-expanded',String(!mini))
@@ -27,12 +34,51 @@ const matchViews=(()=>{
   tabs.set(key,{b,area,details})
  }
  add('overview',tr('Overview','Översikt'),'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',overview)
- add('review',tr('Review & report','Granska & rapportera'),'M3 10v4m4-8v12m4-15v18m4-14v10m4-7v4',review)
- rail.append(el('small','Match'))
- add('analytics',tr('Match Analytics','Matchanalys'),'M3 3v18h18M8 16v-5m5 5V6m5 10V9',analysisBox,anPanel)
- add('highlights',tr('Highlights','Höjdpunkter'),'M12 2l3 6.5 7 .9-5.1 5 .9 7-5.8-3.3-6 3.3 1-7-5-5 7-.9Z',$('hlBox'),$('hlPanel'))
+ rail.append(el('small',tr('Review','Granska')))
+ add('review',tr('Voice & chat','Röster och chatt'),'M3 10v4m4-8v12m4-15v18m4-14v10m4-7v4',review)
+ const afk=afkReview()
+ body.append(afk.page)
+ add('afk',tr('AFK Review','AFK-granskning'),'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M10 9v6 M14 9v6',afk.page)
+ const voice=tabs.get('review').b
+ voice.onclick=()=>{
+  if(!$('vsOpen').hidden)$('vsOpen').click()
+  else openView('review')
+ }
+ const report=button('view-report',tr('Create report','Skapa rapport'),'M5 3h10l4 4v14H5z M14 3v6h5 M9 13h6 M9 17h4')
+ report.setAttribute('aria-controls','reportUI')
+ report.onclick=()=>jump('review',report,$('reportUI'),$('evCategory'))
+ rail.append(el('small',tr('Results','Resultat')))
+ add('stats',tr('Scoreboard','Resultattavla'),'M3 4h18v16H3z M3 9h18M3 14h18M12 9v11',$('board'),$('stats'))
+ add('analytics',tr('Analytics','Matchanalys'),'M3 3v18h18M8 16v-5m5 5V6m5 10V9',analysisBox,anPanel)
+ rail.append(el('small',tr('Playback','Uppspelning')))
  add('replay','Replay','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z',node,panel)
- add('stats',tr('Match stats','Matchstatistik'),'M3 4h18v16H3z M3 9h18M3 14h18M12 9v11',$('board'),$('stats'))
+ add('highlights',tr('Highlights','Höjdpunkter'),'M12 2l3 6.5 7 .9-5.1 5 .9 7-5.8-3.3-6 3.3 1-7-5-5 7-.9Z',$('hlBox'),$('hlPanel'))
+ const clips=button('view-clips',tr('Clips','Klipp'),'M3 5h18v14H3z M3 10h18 M9 5l-3 5 M15 5l-3 5 M21 5l-3 5 M10 13l4 2-4 2z')
+ clips.setAttribute('aria-controls','clipBar')
+ clips.onclick=()=>jump('replay',clips,$('clipBar'),$('cIn'))
+ function jump(key,control,area,target){
+  if(control.hidden)return
+  openView(key,false)
+  indicate(control)
+  area.scrollIntoView({block:'center'})
+  if(!target.disabled)target.focus({preventScroll:true})
+  else{area.tabIndex=-1;area.focus({preventScroll:true})}
+ }
+ function indicate(current){
+  for(const b of rail.querySelectorAll('button')){
+   if(b===current)b.setAttribute('aria-current','location')
+   else b.removeAttribute('aria-current')
+  }
+  crumb.textContent=current.ariaLabel
+ }
+ rail.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key)||e.ctrlKey||e.altKey||e.metaKey)return
+  const items=[...rail.querySelectorAll('button')].filter(b=>b.getClientRects().length&&!b.disabled)
+  const pos=items.indexOf(e.target)
+  if(pos<0)return
+  e.preventDefault();e.stopPropagation()
+  items[e.key==='Home'?0:e.key==='End'?items.length-1:(pos+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()
+ }
  let active=''
  function openView(key,scroll=true){
   if(tabs.get(key).area.hidden)key='review'
@@ -41,6 +87,7 @@ const matchViews=(()=>{
    if(active==='replay'){halt();leaveNative();stopFlight();panel.open=false}
   }
   active=key;work.dataset.view=key
+  indicate(tabs.get(key).b)
   for(const [name,{b,area,details}] of tabs){
    const on=name===key
    b.setAttribute('aria-pressed',String(on))
@@ -49,6 +96,7 @@ const matchViews=(()=>{
    if(on&&details)details.open=true
   }
   if(key==='overview')paintOverview()
+  if(key==='afk')afk.show()
   remember()
   if(key==='review')paint()
   if(key==='replay')layout()
@@ -56,6 +104,9 @@ const matchViews=(()=>{
  }
  function sync(){
   for(const {b,area} of tabs.values())b.hidden=area.hidden
+  report.hidden=!!customSettings.Hidden?.report
+  clips.hidden=!!customSettings.Hidden?.clip||!rec?.Frames?.length||node.hidden
+  if(active&&rail.querySelector('[aria-current][hidden]'))indicate(tabs.get(active).b)
   if(ready&&active==='overview')paintOverview()
   if(active&&tabs.get(active).area.hidden)openView('review',false)
  }
@@ -92,7 +143,258 @@ const matchViews=(()=>{
   ready=true;remember(true)
  }
  function resetView(){
-  ready=false;lastSaved='';overview.replaceChildren()
+  pbOpen=false;pbState=new WeakMap();summaryFilter='';afk.reset()
+  ready=false;lastSaved='';crumb.textContent='';overview.replaceChildren()
+ }
+ let pbState=new WeakMap(),pbOpen=false
+ function playerBehaviour(p,events,voice,activity,hidden,jump){
+  const panel=$('pbPanel')
+  if(!panel||!p)return
+  const state=pbState.get(p)||{round:'',chosen:new Set()}
+  pbState.set(p,state)
+  const {chosen}=state
+  const eligible=e=>e.done&&(e.kind!=='voice'||e.eligible&&!!e.detail&&
+   (e.source.review??e.source.caption??e.detail).trim().length<=120)
+  const allowed=new Set(events.filter(eligible).map(e=>e.source))
+  for(const key of chosen)if(!allowed.has(key))chosen.delete(key)
+  const done=events.filter(e=>e.done).length
+  const by=k=>events.filter(e=>e.kind===k)
+  const periods=by('afk'),seconds=periods.reduce((sum,e)=>sum+e.source.seconds,0)
+  const title=el('summary','')
+  title.append(el('b',tr('Player behaviour','Spelarbeteende')+' · '+p.Name),el('small',done+' / '+events.length+tr(' reviewed · ',' granskade · ')+(events.length-done)+tr(' left',' kvar')))
+  const stats=el('div',''),strip=el('div',''),list=el('div',''),footer=el('div','')
+  stats.className='pbStats';strip.className='pbRounds';list.id='pbEvents';footer.className='pbFooter'
+  panel.replaceChildren(title,stats,strip,list,footer)
+  const labels={voice:tr('Voice','Röst'),chat:tr('Chat','Chatt'),afk:tr('Possible AFK','Möjlig AFK')}
+  const stat=(kind,value)=>{const box=el('span',labels[kind]+' · ');box.append(el('b',value));stats.append(box)}
+  if(!hidden.speech)stat('voice',voice.players.has(p)?by('voice').length+tr(' with filters',' med filter'):!p.Marks?.length?tr('No track','Inget spår'):tr('Not scanned or filtered out','Inte skannad eller bortfiltrerad'))
+  if(!hidden.chat)stat('chat',Object.values(data.Players).filter(x=>x.Name===p.Name).length>1?tr('Ambiguous name','Oklart namn'):String(by('chat').length))
+  stat('afk',activity?.checked.has(p.ID)?periods.length+' · '+seconds.toFixed(1)+' s':tr('Unavailable','Saknas'))
+  if(!events.length){
+   list.append(el('small',tr('No flags in the available results for this player.','Inga träffar i tillgängliga resultat för den här spelaren.')))
+   return
+  }
+  const rounds=new Map()
+  for(const e of events)rounds.set(e.round,(rounds.get(e.round)||0)+1)
+  if(!rounds.has(state.round))state.round=''
+  const add=el('button',''),help=el('small',tr('Review the original first. Only checked events are added to the draft.','Granska originalet först. Bara ikryssade händelser läggs till i utkastet.'))
+  add.id='pbAdd'
+  if(!hidden.report)footer.append(help,add)
+  const sync=()=>{
+   add.disabled=!chosen.size
+   add.textContent=tr('Add to draft','Lägg till i utkast')+' · '+chosen.size
+  }
+  add.onclick=()=>{
+   const entries=events.filter(e=>chosen.has(e.source)&&eligible(e))
+   if(reportUI.playerBatch(p,entries)){chosen.clear();sync()}
+  }
+  const comparisons={agree:tr('Models agree','Modellerna är överens'),conflict:tr('Models disagree','Modellerna skiljer sig'),empty:tr('No second transcript','Ingen andra utskrift'),error:tr('Verification failed','Verifieringen misslyckades'),unavailable:tr('Cannot compare','Kan inte jämföra')}
+  function paint(){
+   list.replaceChildren()
+   for(const e of events){
+    if(state.round!==''&&e.round!==state.round)continue
+    const row=el('div',''),link=el('button',''),meta=el('small','')
+    const voiceStatus=e.kind==='voice'?' · '+(comparisons[e.comparison]||tr('Not compared','Ej jämförd')):''
+    meta.textContent='R'+e.round+' · '+labels[e.kind]+' · Tick '+(e.kind==='voice'?'≈ ':'')+e.tick+voiceStatus
+    link.append(meta,el('span',e.detail),el('small',e.done?tr('✓ Reviewed','✓ Granskad'):tr('Review →','Granska →')))
+    link.onclick=()=>jump(e)
+    row.append(link)
+    if(!hidden.report){
+     const label=el('label',''),check=el('input','')
+     check.type='checkbox';check.disabled=!eligible(e);check.checked=chosen.has(e.source)
+     const msg=check.disabled?(e.done?tr('Review separately','Granska separat'):tr('Review first','Granska först')):tr('Include','Ta med')
+     check.setAttribute('aria-label',msg+' · '+p.Name+' · R'+e.round+' · '+e.tick)
+     check.onchange=()=>{if(check.checked)chosen.add(e.source);else chosen.delete(e.source);sync()}
+     label.append(check,msg);row.append(label)
+    }
+    list.append(row)
+   }
+   sync()
+  }
+  for(const [round,n] of [['',events.length],...rounds]){
+   const b=el('button',(round===''?tr('All rounds','Alla rundor'):'R'+round)+' · '+n)
+   b.setAttribute('aria-pressed',String(round===state.round))
+   b.onclick=()=>{state.round=round;for(const btn of strip.children)btn.setAttribute('aria-pressed',String(btn===b));paint()}
+   strip.append(b)
+  }
+  paint()
+ }
+ let summaryFilter='',priorityHelp97=false
+ function updateSummary(){
+  const old=$('msSummary')
+  if(!old||active!=='overview'||!data)return
+  const panel=el('section',''),head=el('div',''),strip=el('div',''),list=el('div','')
+  panel.className='moCard';panel.id='msSummary'
+  head.className='msHead';strip.className='msStrip';list.id='msEvents'
+  const voice=speechUI.matchSummary(),activity=afk.snapshot(),players=Object.values(data.Players)
+  const hidden=window.deviceOptions.Custom.Hidden||{}
+  const kinds=[],events=[]
+  const na=tr('Unavailable','Saknas')
+  if(!hidden.speech){
+   const info=!voice.total?tr('No tracks','Inga spår'):voice.busy?tr('Scanning…','Skannar…'):!voice.ready?tr('Open voice review','Öppna röstgranskning'):
+    voice.ready+' / '+voice.total+tr(' tracks · filtered',' spår · filtrerat')
+   kinds.push(['voice',tr('Voice matches','Röstträffar'),info,voice.ready>0])
+   for(const h of voice.hits)events.push({source:h.row,tags:h.tags,caution:h.caution,aiText:h.aiText,comparison:h.comparison,eligible:h.eligible,kind:'voice',p:h.p,round:h.row.round,tick:h.row.tick,detail:h.text,done:h.row.reviewed,jump:()=>speechUI.jumpVoice(h)})
+  }
+  if(!hidden.chat){
+   kinds.push(['chat',tr('Flagged messages','Flaggade meddelanden'),(data.Chat||[]).length+tr(' in chat',' i chatten'),true])
+   for(const x of chatFlags()){
+    const authors=players.filter(p=>p.Name===x.Name)
+    const finding=chatFinding97(x)
+    events.push({source:x,tags:finding.categories,only:finding.only,kind:'chat',p:authors.length===1?authors[0]:null,name:x.Name,round:x.Round,tick:x.Tick,detail:x.Text,done:reviewedChat.has(x),jump:()=>jumpChat(x)})
+   }
+  }
+  kinds.push(['afk',tr('Possible AFK','Möjlig AFK'),activity?.checked.size?tr('Round starts','Rundstarter'):na,!!activity?.checked.size])
+  for(const h of activity?.periods||[]){
+   const p=data.Players[h.id]
+   if(p)events.push({source:h,kind:'afk',p,round:h.round,tick:h.tick,detail:h.seconds.toFixed(1)+' s',done:afk.seen.has(h),jump:()=>afk.jump(h)})
+  }
+  for(const e of events){
+   if(e.kind!=='afk'){
+    const text=e.aiText||e.detail,r=context96.result(text)
+    e.cue=gameCue96(text)
+    e.signal=r&&!r.cut?Math.max(...r.scores):0
+   }
+   e.rank=priority97(e)
+  }
+  events.sort((a,b)=>b.rank-a.rank||a.tick-b.tick)
+  const unique=new Set(events.map(e=>e.p?.ID).filter(Boolean))
+  const reviewed=events.filter(e=>e.done).length
+  const meter=el('progress','')
+  meter.max=Math.max(1,events.length);meter.value=reviewed
+  const text=reviewed+' / '+events.length+tr(' reviewed',' granskade')
+  meter.setAttribute('aria-label',text)
+  head.append(el('h3',tr('Review dashboard','Granskningsöversikt')),el('span',text),meter)
+  panel.append(head,strip,list)
+  const buttons=[]
+  function reveal(target){
+   work.querySelectorAll('.msTarget').forEach(x=>x.classList.remove('msTarget'))
+   if(!target)return
+   if(target.tabIndex<0)target.tabIndex=-1
+   target.focus({preventScroll:true});target.scrollIntoView({block:'center'})
+   target.classList.add('msTarget')
+   setTimeout(()=>target.classList.remove('msTarget'),2300)
+  }
+  function display(){
+   list.replaceChildren()
+   for(const b of buttons)b.setAttribute('aria-expanded',String(b.dataset.mode===summaryFilter))
+   list.hidden=!summaryFilter
+   const subset=events.filter(e=>!summaryFilter||summaryFilter==='all'||e.kind===summaryFilter||(summaryFilter==='ai'&&e.only)||(e.p&&summaryFilter==='player-'+e.p.ID))
+   const first=subset.find(e=>!e.done)
+   next.disabled=!first
+   next.onclick=()=>{if(first)jumpItem(first)}
+   if(!summaryFilter)return
+   for(const item of subset){
+    const row=el('button','')
+    const caution=item.cue==='callout'?tr('Possible callout','Möjligt taktiskt anrop'):item.cue==='self'?tr('Possible frustration','Möjlig frustration'):item.caution?tr('Check context','Granska sammanhanget'):''
+    const label=item.only?tr('AI only','Endast AI'):caution||kinds.find(k=>k[0]===item.kind)[1]
+    row.append(el('b','R'+item.round+' · '+(item.p?.Name||item.name)),el('small',label+' · Tick '+(item.kind==='voice'?'≈ ':'')+item.tick),el('span',item.detail),el('small',item.done?tr('✓ Reviewed','✓ Granskad'):priorities[item.rank]+' →'))
+    row.title=label+' · '+item.detail
+    row.onclick=()=>{openView(item.kind==='afk'?'afk':'review');reveal(item.jump())}
+    list.append(row)
+   }
+  }
+  for(const [key,title,info,available] of [...kinds,['all',tr('Players flagged','Berörda spelare'),tr('All events','Alla händelser')+' · '+events.length,true]]){
+   const n=key==='all'?unique.size:events.filter(e=>e.kind===key).length
+   const b=el('button','');buttons.push(b);b.dataset.mode=key
+   b.append(el('strong',available?String(n):'—'),el('span',title),el('small',info))
+   const scan=key==='voice'&&!n&&voice.total
+   b.disabled=!scan&&!(key==='all'?events.length:n)
+   if(!scan)b.setAttribute('aria-controls',list.id)
+   b.onclick=()=>{
+    if(scan){openView('review');reveal(speechUI.jumpVoice());return}
+    summaryFilter=summaryFilter===key?'':key;display()
+   }
+   strip.append(b)
+  }
+  const priorities=[tr('Reviewed','Granskad'),tr('Low','Låg'),tr('Medium','Medel'),tr('High','Hög')]
+  const context=context96.status()
+  const queue=events.filter(e=>!e.done)
+  const aiCount=events.filter(e=>e.only).length
+  const controls=el('div',''),summary=el('div',''),table=el('div','')
+  controls.className='controls97';summary.className='summary97';table.className='players97'
+  const next=el('button',tr('Review next','Granska nästa')+' →')
+  next.className='primary';next.disabled=!queue.length
+  const jumpItem=item=>{openView(item.kind==='afk'?'afk':'review');reveal(item.jump())}
+  controls.append(next)
+  if(voice.total&&!hidden.speech){
+   const run=el('button',voice.busy?tr('View scan','Visa skanning'):tr('Scan voices','Skanna röster'))
+   run.title=tr('Use current Voice review selection and settings','Använd aktuellt urval och inställningar i Röstgranskning')
+   run.onclick=()=>{openView('review');reveal(speechUI.jumpVoice());if(!voice.busy)$('vsGo').click()}
+   controls.append(run)
+  }
+  const aiOnly=el('button',tr('AI only','Endast AI')+' · '+aiCount)
+  aiOnly.disabled=!aiCount
+  aiOnly.dataset.mode='ai'
+  aiOnly.setAttribute('aria-controls',list.id)
+  aiOnly.onclick=()=>{summaryFilter=summaryFilter==='ai'?'':'ai';display()}
+  if(context.mode!=='standard'&&!hidden.chat){controls.append(aiOnly);buttons.push(aiOnly)}
+  const counts=[3,2,1].map(n=>priorities[n]+' '+queue.filter(e=>e.rank===n).length)
+  summary.append(el('b',tr('Review priority','Granskningsprioritet')),el('span',counts.join(' · ')))
+  const model=context.mode==='advanced'?'Base':'Small'
+  const performance=el('small',context.mode==='standard'?tr('AI context off','AI-kontext av'):context.error?tr('AI unavailable · standard findings shown','AI otillgänglig · standardträffar visas'):
+   'Toxicity '+model+' · CPU · '+context.count+tr(' texts',' texter')+(context.busy?tr(' · checking…',' · analyserar…'):'')+
+   (context.reused&&!context.load?tr(' · model reused',' · modell återanvänd'):tr(' · load ',' · laddning ')+context.load+' ms')+
+   ' · '+tr('analysis ','analys ')+context.total+' ms'+(!context.resident&&context.count?tr(' · unloaded',' · frigjord'):''))
+  const w=voice.performance
+  const timings=el('div','')
+  timings.style.cssText='display:grid;gap:3px;margin-inline-start:auto'
+  if(!hidden.speech){
+   const state=voice.busy?tr('Scanning…','Skannar…'):!w?tr('Not scanned','Ej skannad'):
+    (w.complete?'':tr('Partial · ','Delvis · '))+(w.samples?[w.engine,(w.elapsed/1000).toFixed(1)+' s',w.speed==null?'':w.speed.toFixed(2)+'×'].filter(Boolean).join(' · '):tr('No new audio','Inget nytt ljud'))
+   timings.append(el('small','Whisper · '+state))
+  }
+  timings.append(performance);summary.append(timings)
+  const explain=el('details',''),info=el('summary',tr('How priorities work','Så fungerar prioriteringen'))
+  explain.open=priorityHelp97
+  explain.ontoggle=()=>{if(explain.isConnected)priorityHelp97=explain.open}
+  explain.append(info,el('small',tr('High puts threats, slurs, matching voice checks or strong AI support for a phrase first. AI-only chat needs a score of at least 80% with no phrase match. Shortened texts and likely game calls cannot trigger AI-only flags. Possible AFK, conflicting transcripts and context warnings have lower priority. Verify the original before reporting.','Hög prioritet ges vid hot, skällsord, samstämmiga röstkontroller eller starkt AI-stöd för en frasträff. Endast AI kräver minst 80 % i chatt utan frasträff. Förkortade texter och möjliga spelanrop kan inte flaggas av enbart AI. Möjlig AFK, motstridiga utskrifter och kontextvarningar prioriteras lägre. Kontrollera originalet före rapportering.')))
+  const grouped=new Map()
+  for(const e of events){
+   if(!e.p)continue
+   if(!grouped.has(e.p))grouped.set(e.p,[])
+   grouped.get(e.p).push(e)
+  }
+  if(grouped.size){
+   const labels=el('div','')
+   for(const t of [tr('Player','Spelare'),tr('Voice','Röst'),tr('Chat','Chatt'),'AFK',tr('Reviewed','Granskade'),tr('Priority','Prioritet')])labels.append(el('small',t))
+   table.append(labels)
+   for(const [p,items] of grouped){
+    const row=el('button',''),key='player-'+p.ID,rank=items[0].rank
+    row.dataset.mode=key;row.dataset.rank=rank
+    row.setAttribute('aria-controls',list.id)
+    row.append(el('b',p.Name))
+    for(const k of ['voice','chat','afk']){
+     const n=items.filter(e=>e.kind===k).length
+     row.append(el('span',!n&&(!kinds.find(a=>a[0]===k)?.[3]||k==='voice'&&!voice.players.has(p))?'—':String(n)))
+    }
+    row.append(el('span',items.filter(e=>e.done).length+' / '+items.length),el('strong',priorities[rank]))
+    row.onclick=()=>{summaryFilter=summaryFilter===key?'':key;display()}
+    buttons.push(row);table.append(row)
+   }
+  }
+  list.before(summary,controls,table)
+  list.after(explain)
+  if(!buttons.some(b=>b.dataset.mode===summaryFilter&&!b.disabled))summaryFilter=''
+  display()
+  const note=el('small',''),saved=el('span',review97.note());saved.id='reviewSave97';note.append(saved)
+  if(events.some(e=>!e.p))note.append(tr(' Unverified chat names are excluded from the player count.','Osäkra chattnamn räknas inte i spelarantalet.'))
+  panel.append(note)
+  const previous=old.querySelector('#msEvents'),roster=old.querySelector('.players97')
+  const focus=old.contains(document.activeElement)?document.activeElement:null
+  const scroll=previous?.scrollTop||0,tableScroll=roster?.scrollTop||0
+  old.replaceWith(panel)
+  list.scrollTop=scroll;table.scrollTop=tableScroll
+  if(focus){
+   const target=buttons.find(b=>b.dataset.mode===focus.dataset.mode)||
+    (focus.closest('.controls97')?controls.children[Array.from(focus.parentElement.children).indexOf(focus)]:null)||
+    (focus.closest('#msEvents')?Array.from(list.children).find(b=>b.title===focus.title&&b.textContent===focus.textContent):null)
+   target?.focus({preventScroll:true})
+  }
+  playerBehaviour(selected,events.filter(e=>e.p===selected).sort((a,b)=>a.tick-b.tick),voice,activity,hidden,item=>{
+   pbOpen=true
+   openView(item.kind==='afk'?'afk':'review');reveal(item.jump())
+  })
  }
  function paintOverview(){
   overview.replaceChildren()
@@ -105,17 +407,6 @@ const matchViews=(()=>{
   const scores=make('div','moScore')
   if(n)scores.append(el('b','CT '+data.CT),el('span','–'),el('b',data.T+' T'))
   info.append(title,scores);hero.append(pic,info)
-  const actions=make('div','moActions')
-  function quick(id,text,fn,primary=false){
-   const b=make('button',primary?'primary':'',text);b.id=id;b.onclick=fn;actions.append(b)
-  }
-  if(rec)quick('moReplay','▶ Replay',()=>openView('replay'),true)
-  if(!$('vsOpen').hidden)quick('moVoice',tr('Review voices','Granska röster'),()=>$('vsOpen').click())
-  else quick('moVoice',tr('Voice tracks','Röstspår'),()=>openView('review'))
-  if(!$('hlBox').hidden)quick('moHighlights',tr('Highlights','Höjdpunkter'),()=>openView('highlights'))
-  if(!customSettings.Hidden?.report)quick('moReport',tr('Create report','Skapa rapport'),()=>{
-   openView('review',false);$('reportUI').scrollIntoView({block:'center'});$('evCategory').focus({preventScroll:true})
-  })
   const card=make('section','moCard'),head=make('div','riHead'),picker=el('select','')
   picker.id='moPlayer';picker.ariaLabel=tr('Player','Spelare')
   for(const u of list.sort((a,b)=>b.K-a.K))picker.add(new Option(u.Name,u.ID))
@@ -125,7 +416,9 @@ const matchViews=(()=>{
   for(const [label,val] of [['K / D / A',p.K+' / '+p.D+' / '+p.A],['ADR',n?(p.Damage/n).toFixed(1):'—'],['HS',p.K?Math.round(p.HS*100/p.K)+'%':'—'],[tr('Voice','Röst'),p.Seconds?time(p.Seconds):'—'],[tr('Bookmarks','Bokmärken'),p.pins?.length||0]]){
    const c=el('div','');c.append(el('small',label),el('b',String(val)));stats.append(c)
   }
-  card.append(head,stats)
+  const behaviour=make('details','');behaviour.id='pbPanel';behaviour.open=pbOpen
+  behaviour.ontoggle=()=>{if(behaviour.isConnected)pbOpen=behaviour.open}
+  card.append(head,stats,behaviour)
   const links=make('div','moActions')
   if(!analysisBox.hidden&&rec?.IDs.includes(p.ID)){
    const b=make('button','',tr('Match Insights','Matchinsikter')+' ›')
@@ -150,12 +443,14 @@ const matchViews=(()=>{
   }
   if(n!==strip.childElementCount)top.firstChild.append(' · '+strip.childElementCount+' / '+n+' '+tr('playable','spelbara'))
   last.append(top,strip)
-  overview.append(hero,actions,card)
+  const summary=el('section','');summary.id='msSummary'
+  overview.append(hero,summary,card)
+  updateSummary()
   if(strip.childElementCount)overview.append(last)
   if(data.Note){const note=make('section','moCard');note.append(el('b',tr('Match note','Matchanteckning')),el('p',data.Note));overview.append(note)}
-  overview.append(make('small','moHint',tr('Choose your opening page and saved filters in Settings.','Välj startsida och vilka filter som sparas i Inställningar.')))
+  overview.append(make('small','moHint',tr('Use Ctrl K to find a view or action.','Tryck på Ctrl K för att hitta en vy eller åtgärd.')))
  }
- return {open:openView,sync,resetView,resume,remember,changed(){if(ready&&active==='overview')paintOverview();remember()}}
+ return {updateSummary,open:openView,sync,resetView,resume,remember,changed(){if(ready&&active==='overview')paintOverview();remember()}}
 })()
 
 // Match-only UI. Photos never leave this document or enter the match store.
@@ -302,6 +597,17 @@ const matchTools=(()=>{
 
 // Keep the original controls so existing visibility rules and callbacks still apply.
 function mountQuickNavigation(){
+ const skip=el('button',tr('Skip to content','Hoppa till innehållet'))
+ skip.id='skipContent'
+ document.body.prepend(skip)
+ skip.onclick=()=>{
+  const area=$('work').hidden?$('gallery'):$('matchBody')
+  const target=area.getClientRects().length?area:document.querySelector('main')
+  target.tabIndex=-1
+  target.focus({preventScroll:true})
+  target.scrollIntoView({block:'start'})
+ }
+
  const tools=el('div','')
  tools.id='playerTools'
  tools.setAttribute('role','group')
@@ -328,8 +634,35 @@ function mountQuickNavigation(){
  field.ariaLabel=field.placeholder;field.autocomplete='off';field.autofocus=true
  close.ariaLabel=tr('Close','Stäng');close.onclick=()=>modal.close()
  bar.append(field,close);modal.append(bar,list);document.body.append(modal)
- const ids=['view-overview','view-review','view-analytics','view-highlights','view-replay','view-stats','find','open','ppLibrary','studyLibrary','compareLibrary','navlib','navDash','navReports','favs','navdl','navFaceit','openCS2','helpOpen','settingsButton']
- const available=b=>b&&!b.disabled&&b.getClientRects().length&&!b.closest('[inert],[hidden]')
+ // Keep global destinations in reach without duplicating the match navigation.
+ const globalNav=$('navlib').closest('nav')
+ globalNav.id='globalNav'
+ globalNav.ariaLabel=tr('Main navigation','Huvudmeny')
+ globalNav.append($('navlib'),$('favs'),$('navdl'),$('navFaceit'),$('navDash'),$('navReports'))
+ const mainToggle=el('button',tr('☰  Main menu','☰  Huvudmeny'))
+ mainToggle.id='globalToggle'
+ mainToggle.setAttribute('aria-controls',globalNav.id)
+ globalNav.before(mainToggle)
+ function expandGlobal(show){
+  mainToggle.setAttribute('aria-expanded',String(show))
+  globalNav.classList.toggle('expandedNav',show)
+ }
+ expandGlobal(false)
+ mainToggle.onclick=()=>{expandGlobal(!globalNav.classList.contains('expandedNav'))}
+ document.addEventListener('click',e=>{
+  if(e.target!==mainToggle)expandGlobal(false)
+ })
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&globalNav.classList.contains('expandedNav')){
+   expandGlobal(false);mainToggle.focus()
+  }
+ })
+ document.addEventListener('focusin',e=>{
+  if(e.target!==mainToggle&&!globalNav.contains(e.target))expandGlobal(false)
+ })
+ new MutationObserver(()=>expandGlobal(false)).observe($('work'),{attributes:true,attributeFilter:['hidden']})
+ const ids=['view-overview','view-review','view-afk','view-report','view-stats','view-analytics','view-replay','view-highlights','view-clips','find','open','ppLibrary','studyLibrary','compareLibrary','navlib','navDash','navReports','favs','navdl','navFaceit','openCS2','helpOpen','settingsButton']
+ const available=b=>b&&!b.disabled&&(b.getClientRects().length||globalNav.contains(b))&&!b.closest('[inert],[hidden]')
  function refresh(){
   list.replaceChildren()
   const query=field.value.trim().toLowerCase()
@@ -337,11 +670,11 @@ function mountQuickNavigation(){
    const b=$(id)
    if(!available(b))continue
    const label=id==='view-overview'?tr('Match overview','Matchöversikt'):id==='navDash'?tr('Dashboard','Personlig översikt'):id==='find'?tr('Search library','Sök i biblioteket'):id==='settingsButton'?tr('Settings','Inställningar'):(b.getAttribute('aria-label')||b.textContent.trim())
-   const keywords=id==='view-review'?'voice röster rapport':id==='view-replay'?'camera kamera clips klipp repris':''
+   const keywords=({'view-afk':'semi afk inactivity spawn inaktivitet','view-review':'voice review chat röster röst granska chatt whisper','view-report':'report rapport draft utkast','view-clips':'clips clip creator klipp video export','view-stats':'statistics match stats statistik','view-replay':'camera kamera repris'})[id]||''
    if(![label,keywords,b.textContent].join(' ').toLowerCase().includes(query))continue
    const row=el('button',label)
    row.dataset.target=id
-   row.append(el('small',b.getAttribute('aria-pressed')==='true'?tr('Current view','Aktuell vy'):'↗'))
+   row.append(el('small',b.hasAttribute('aria-current')?tr('Current view','Aktuell vy'):'↗'))
    row.onclick=()=>{
     if(!available(b)){refresh();return}
     modal.close()

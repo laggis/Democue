@@ -43,6 +43,9 @@ var english []byte
 //go:embed help.js
 var helpScript []byte
 
+//go:embed afk.js
+var afkScript []byte
+
 //go:embed match-nav.js
 var matchNav []byte
 
@@ -51,6 +54,9 @@ var script []byte
 
 //go:embed mp4.js
 var mp4Script []byte
+
+//go:embed review97.js
+var reviewScript []byte
 
 //go:embed speech.js
 var speechScript []byte
@@ -61,7 +67,7 @@ var reportScript []byte
 //go:embed clip.js
 var clipScript []byte
 
-//go:embed smart.js history.js import.js finder.js three.module.min.js scene.js motion.mjs s2.mjs mapworker.mjs
+//go:embed ai96/*.mjs ai96/*.wasm smart.js history.js import.js finder.js three.module.min.js scene.js motion.mjs s2.mjs mapworker.mjs
 var engine embed.FS
 
 //go:embed custom.js
@@ -114,6 +120,7 @@ type Player struct {
 	last                      float64
 }
 type Line struct {
+	Channel     string
 	Name, Text  string
 	Round, Tick int
 }
@@ -290,7 +297,7 @@ func decodeContext(ctx context.Context, input io.Reader) (*Match, error) {
 	p.RegisterNetMessageHandler(func(v *msg.CSVCMsg_ServerInfo) { m.Map = v.GetMapName() })
 	p.RegisterEventHandler(func(e events.SayText2) {
 		if strings.Contains(e.MsgName, "Cstrike_Chat_") && len(e.Params) > 1 {
-			m.Chat = append(m.Chat, Line{e.Params[0], e.Params[1], gs.TotalRoundsPlayed() + 1, gs.IngameTick()})
+			m.Chat = append(m.Chat, Line{Name: e.Params[0], Text: e.Params[1], Channel: chatChannel(e.MsgName), Round: gs.TotalRoundsPlayed() + 1, Tick: gs.IngameTick()})
 		}
 	})
 	p.RegisterNetMessageHandler(func(v *msg.CSVCMsg_VoiceData) {
@@ -360,6 +367,7 @@ func decodeContext(ctx context.Context, input io.Reader) (*Match, error) {
 		return nil, fmt.Errorf("expanded-limit")
 	}
 	scan()
+	alignChatRounds(m)
 	for _, v := range m.Players {
 		if v.seq > 0 {
 			v.write(nil, 4)
@@ -368,7 +376,7 @@ func decodeContext(ctx context.Context, input io.Reader) (*Match, error) {
 	return m, nil
 }
 func main() {
-	setup()
+	firstRun := setup()
 	const port = "47831"
 	const host = "localhost:" + port
 	const url = "http://" + host + "/"
@@ -388,11 +396,13 @@ func main() {
 		log.Printf("Removed %d expired analyses", res.Count)
 	}
 	path := "/" + rand.Text() + "/"
-	fmt.Println("DemoCue 0.51.4 Public Beta | Close this window to exit.\n" + url)
+	fmt.Println("DemoCue 1.0.0 Official Release | Close this window to exit.\n" + url)
 	cleanupStaging(time.Now())
 	var mu, sessionLock sync.Mutex
+	var releases updateChecker
+	models := newModelManager()
 	speechSession, cancelSpeech := context.WithCancel(context.Background())
-	defer func() { cancelSpeech() }()
+	defer func() { cancelSpeech(); streams.release("") }()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -420,12 +430,22 @@ func main() {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			mu.Lock()
 			prefs := settings()
+			showGuide := firstRun && r.Method == "GET" && r.URL.Query().Get("key") == ""
+			if showGuide {
+				firstRun = false
+			}
+			cpuName, memoryMiB := systemHardware()
 			options, _ := json.Marshal(struct {
+				CPUName                   string
+				MemoryMiB                 uint64
 				Custom                    Custom
 				DefaultFolder             string
 				Picker                    bool
 				SpeechWorker, SpeechModel bool
-			}{custom(), downloadPath(), runtime.GOOS == "windows", speechAsset("whisper-cli.exe"), speechAsset("ggml-base.bin")})
+				SpeechSmall, SpeechMedium bool
+				CPUCount                  int
+				ShowGuide                 bool
+			}{cpuName, memoryMiB, custom(), downloadPath(), runtime.GOOS == "windows", speechAsset("whisper-cli.exe"), speechAsset("ggml-base.bin"), speechAsset("ggml-small.bin"), speechAsset("ggml-medium.bin"), runtime.NumCPU(), showGuide})
 			mu.Unlock()
 			lang := r.URL.Query().Get("lang")
 			if lang == "sv" || lang == "en" {
@@ -448,12 +468,27 @@ func main() {
 		action := strings.TrimPrefix(r.URL.Path, session)
 		if action == "license" && (r.Method == "GET" || r.Method == "HEAD") {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			fmt.Fprint(w, "DemoCue 0.51.4 Public Beta — GPL-3.0-only\nDistributed without warranty. See LICENSES.txt for third-party notices.\n\n")
+			fmt.Fprint(w, "DemoCue 1.0.0 Official Release — GPL-3.0-only\nDistributed without warranty. See Licenses/LICENSES.txt for third-party notices.\n\n")
 			w.Write(licenseText)
 			return
 		}
 		if action == "localmap" {
 			localMap(w, r)
+			return
+		}
+		if strings.HasPrefix(action, "ai96/") {
+			b, e := engine.ReadFile(action)
+			if e != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'")
+			kind := "text/javascript"
+			if strings.HasSuffix(action, ".wasm") {
+				kind = "application/wasm"
+			}
+			w.Header().Set("Content-Type", kind)
+			w.Write(b)
 			return
 		}
 		if action == "smart.js" || action == "history.js" || action == "import.js" || action == "finder.js" || action == "three.module.min.js" || action == "scene.js" || action == "motion.mjs" || action == "s2.mjs" || action == "mapworker.mjs" {
@@ -474,9 +509,9 @@ func main() {
 			combined = bytes.Replace(combined, []byte("/*CAMERA*/"), cameraUI, 1)
 			combined = bytes.Replace(combined, []byte("/*PROFILES*/"), profileUI, 1)
 			combined = bytes.Replace(combined, []byte("/*COMPARE*/"), comparisonUI, 1)
-			combined = bytes.Replace(combined, []byte("/*MATCHNAV*/"), matchNav, 1)
+			combined = bytes.Replace(combined, []byte("/*MATCHNAV*/"), bytes.Join([][]byte{afkScript, matchNav}, []byte("\n")), 1)
 			combined = bytes.Replace(combined, []byte("/*NATIVE*/"), nativeUI, 1)
-			combined = bytes.Replace(combined, []byte("/*SPEECH*/"), speechScript, 1)
+			combined = bytes.Replace(combined, []byte("/*SPEECH*/"), bytes.Join([][]byte{reviewScript, speechScript}, []byte("\n")), 1)
 			combined = bytes.Replace(combined, []byte("/*REPORT*/"), reportScript, 1)
 			w.Write(bytes.Replace(bytes.Replace(combined, []byte("/*CLIP*/"), clipScript, 1), []byte("/*ANALYTICS*/"), analysisUI, 1))
 			return
@@ -532,6 +567,24 @@ func main() {
 			defer imports.Delete(session + id)
 			r = r.WithContext(context.WithValue(ctx, jobKey{}, j))
 		}
+		if action == "context-file" {
+			models.serveText(w, r)
+			return
+		}
+		if action == "models" {
+			models.serve(w, r, life)
+			return
+		}
+		if action == "check-release" {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			json.NewEncoder(w).Encode(releases.check(r.Context(), r.URL.Query().Get("manual") != "1"))
+			return
+		}
+		if action == "gpu-monitor" {
+			serveMonitor(w, r)
+			return
+		}
 		if action == "transcribe" {
 			ctx, cancel := context.WithCancel(r.Context())
 			defer cancel()
@@ -567,6 +620,7 @@ func main() {
 			// Reject queued writes from stale tabs, even if a locked file remains.
 			sessionLock.Lock()
 			cancelSpeech()
+			streams.release("")
 			speechSession, cancelSpeech = context.WithCancel(context.Background())
 			path = "/" + rand.Text() + "/"
 			sessionLock.Unlock()

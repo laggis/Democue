@@ -112,7 +112,7 @@ func privateData(erase bool) (DiskUsage, error) {
 		if n == "reports.json" {
 			visit(base, n, &u.Reports)
 		}
-		if n == "preferences.json" || n == "custom.json" || staging.MatchString(n) {
+		if n == "review-later.json" || n == "preferences.json" || n == "custom.json" || staging.MatchString(n) {
 			visit(base, n, &u.Config)
 		}
 	}

@@ -121,16 +121,16 @@ func TestUISettings(t *testing.T) {
 		_, err := handle("custom", httptest.NewRecorder(), httptest.NewRequest("POST", "/", strings.NewReader(body)))
 		return err
 	}
-	if err := save(fmt.Sprintf(`"StartPage":"resume","PageSize":48,"ScanSeconds":60,"Accent":"purple","ManualScan":true,"Compact":true,"Days":42,"Folder":%q`, dir)); err != nil {
+	if err := save(fmt.Sprintf(`"VoiceEngine":"cpu","VoicePreset":"thorough","VoiceThreads":1,"StartPage":"resume","PageSize":48,"ScanSeconds":60,"Accent":"purple","ManualScan":true,"Compact":true,"HighContrast":true,"LargeText":true,"Days":42,"Folder":%q`, dir)); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{`"PageSize":200`, `"ScanSeconds":1`, `"Accent":"unknown"`, `"StartPage":"bad"`, `"Days":-1`, `"Days":3651`} {
+	for _, bad := range []string{`"ContextMode":"bad"`, `"VoiceEngine":"bad"`, `"VoiceThreads":-1`, `"VoiceThreads":999999`, `"VoicePreset":"bad"`, `"PageSize":200`, `"ScanSeconds":1`, `"Accent":"unknown"`, `"StartPage":"bad"`, `"Days":-1`, `"Days":3651`} {
 		if save(bad) == nil {
 			t.Fatal(bad)
 		}
 	}
 	c := custom()
-	if c.StartPage != "resume" || c.PageSize != 48 || c.Accent != "purple" || c.ScanSeconds != 60 || !c.Compact || !c.ManualScan || c.Days != 42 {
+	if c.VoiceEngine != "cpu" || c.VoiceThreads != 1 || c.VoicePreset != "thorough" || c.StartPage != "resume" || c.PageSize != 48 || c.Accent != "purple" || c.ScanSeconds != 60 || !c.Compact || !c.ManualScan || c.Days != 42 {
 		t.Fatal(c)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "one.dem"), []byte{1}, 0600); err != nil {
@@ -190,5 +190,28 @@ func TestMultiFolders(t *testing.T) {
 	}
 	if _, e := selectedFolder(sourceID(b)); e == nil {
 		t.Fatal("removed source accepted")
+	}
+}
+
+func TestQuickContextMode(t *testing.T) {
+	customTestRoot(t)
+	save := func(mode string) error {
+		_, err := handle("context-mode", httptest.NewRecorder(), httptest.NewRequest("POST", "/?mode="+mode, nil))
+		return err
+	}
+	if save("balanced") != nil || custom().ContextMode != "balanced" {
+		t.Fatal("first save")
+	}
+	c := custom()
+	c.VoicePreset = "thorough"
+	c.Folder = "keep"
+	if err := write(customPath(), c); err != nil {
+		t.Fatal(err)
+	}
+	if save("advanced") != nil || save("invalid") == nil || custom().ContextMode != "advanced" || custom().Folder != "keep" || custom().VoicePreset != "thorough" {
+		t.Fatal(custom())
+	}
+	if save("standard") != nil || custom().ContextMode != "standard" {
+		t.Fatal("off")
 	}
 }

@@ -90,6 +90,29 @@ function evidenceDraft(name,map,d,rows){
   return text
  })].join('\n')
 }
+function exportTiming(rows,parts,hz){
+ const times=rows.map(r=>evidenceOffset(parts,r.tick,hz))
+ return times.some(t=>t==null)?null:{key:JSON.stringify(rows),times,url:''}
+}
+function smartReport(name,map,groups,template,timing){
+ const id=evidenceID(timing?.url||'')
+ const rows=groups.flat().map(({row,quote},i)=>({
+  type:'voice',round:row.round,tick:row.tick,note:'“'+quote+'”',sec:timing?.times[i]
+ }))
+ const rounds=[...new Set(rows.map(r=>r.round).filter(n=>n>0))]
+ const summary=groups.length+(groups.length===1?' incident':' incidents')+' · '+rows.length+(rows.length===1?' quote':' quotes')+(rounds.length?(rounds.length===1?' · Round ':' · Rounds ')+rounds.join(', '):'')
+ const faceit=template==='faceit'
+ const header=reportText(name,map,faceit?'verbal abuse':'',summary,[])
+ const links=[]
+ const lines=rows.map(row=>{
+  const line=evidenceLine(row)
+  if(!id||row.sec==null)return line
+  const href=evidenceLink(id,row.sec,0)
+  links.push({href,label:evidenceStamp(row.sec)+' · R'+row.round})
+  return line+' '+href
+ })
+ return {text:[(faceit?'FACEIT | CS2 voice report\n':'')+header,...lines].join('\n'),links}
+}
 const reportUI=(()=>{
  const wrap=el('div','')
  wrap.id='reportUI'
@@ -247,9 +270,7 @@ const reportUI=(()=>{
   $('evName').textContent=selected.Name
   $('evCategory').value=d.reason;$('evContext').value=d.context;$('evPad').value=d.pad
   $('evVoice').hidden=!selected.Marks?.length;$('evNow').hidden=!rec
-  const room=$('evRoom'),id=roomCode((data.File.match(/^[1-9][0-9]{0,3}-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i)||[''])[0])
-  room.hidden=!(id&&roomFile(data.File,id));room.removeAttribute('href')
-  if(!room.hidden)room.href='https://www.faceit.com/en/cs2/room/'+id
+  setDemoRoomLink($('evRoom'),data.File)
   $('evCount').textContent=tr('Incidents','Händelser')+' · '+rows.length
   const list=$('evList');list.replaceChildren()
   for(const [i,r] of rows.entries()){
@@ -265,9 +286,15 @@ const reportUI=(()=>{
    remove.onclick=()=>{invalidate(d);rows.splice(i,1);if(!rows.some(x=>x.type==='chat'))d.showChat=false
     if(!rows.length)d.sound=null
     render();changed()}
-   row.className='evLine';row.append(seekBtn,csButtons(r.tick),remove);list.append(row)
+   row.className='evLine';row.append(seekBtn,csButtons(r.tick,r.type==='chat'),remove);list.append(row)
+   if(r.afk)list.append(el('small',r.note))
    if(r.reviewed)list.append(el('small',tr('Reviewed subtitle · ','Granskad undertext · ')+r.reviewed.text))
-   if(r.type==='chat')list.append(el('small',r.name+' · '+r.text))
+   if(r.type==='chat'){
+    const channel=r.channel??data.Chat?.find(x=>x.Tick===r.tick&&x.Name===r.name&&x.Text===r.text)?.Channel
+    list.append(el('small',chatChannelLabel(channel)+' · '+r.name+' · '+r.text))
+    const note=el('small',chatPlaybackHint(channel))
+    note.className='evChatPlayback';list.append(note)
+   }
   }
   $('evHelp').textContent=rows.length?tr('Select a time to review it. Voice timing is approximate.','Välj en tid för att granska den. Rösttider är ungefärliga.'):tr('Add a voice time, replay tick or quote from match chat.','Lägg till en rösttid, replaytick eller ett citat från matchchatten.')
   $('evTools').hidden=!rows.length||!rec||!!window.deviceOptions.Custom.Hidden?.clip
@@ -306,6 +333,45 @@ const reportUI=(()=>{
   if(options.preview&&!options.textOnly)movie(true)
   return true
  }
+ function playerBatch(player,events){
+  if(player!==selected||!events.length||window.deviceOptions.Custom.Hidden?.report)return false
+  const d=current(),rows=d.rows.slice()
+  for(const e of events){
+   if(e.p!==player||!e.done||e.source.tick!=null&&e.tick!==e.source.tick)return false
+   const x=e.source
+   let row
+   if(e.kind==='voice'){
+    if(!e.eligible||!x.reviewed||x.dismissed)return false
+    const b=evidenceBatch(rows,[x],data.Replay?.Rate||64)
+    if(!b)return false
+    row=b.added[0]
+   }else if(e.kind==='chat'){
+    if(!reviewedChat.has(x)||x.Name!==player.Name||Object.values(data.Players).filter(p=>p.Name===x.Name).length!==1)return false
+    row={type:'chat',tick:x.Tick,round:x.Round,name:x.Name,text:x.Text,channel:x.Channel}
+   }else if(e.kind==='afk'&&x.id===player.ID)row=afkEvidence(x)
+   else return false
+   if(row&&!rows.some(r=>r.type===row.type&&r.tick===row.tick&&r.text===row.text&&!!r.afk===!!row.afk))rows.push(row)
+  }
+  if(rows.length===d.rows.length){jumpToReport();message(tr('Already added.','Redan tillagda.'));return true}
+  rows.sort((a,b)=>a.tick-b.tick)
+  if(rows.length>30||evidenceDraft(player.Name,mapName(data),d,[...rows,...d.extra]).length>1000){
+   alert(tr('Choose fewer events. Draft limit is 30 markers and 1,000 characters.','Välj färre händelser. Utkastet rymmer 30 markeringar och 1 000 tecken.'));return false
+  }
+  if(d.exported&&!confirm(tr('Adding events resets export times. Continue?','Nya händelser återställer exporttiderna. Fortsätta?')))return false
+  invalidate(d);d.rows=rows
+  halt();audio.pause();render();changed();jumpToReport()
+  return true
+ }
+ function afkBatch(entries){
+  const d=current()
+  const fresh=entries.filter(r=>!d.rows.some(x=>x.type==='replay'&&x.tick===r.tick&&x.afk))
+  if(!fresh.length){jumpToReport();message(tr('Already added.','Redan tillagda.'));return}
+  if(d.rows.length+fresh.length>30){alert(tr('Select fewer periods. Maximum 30 markers per draft.','Välj färre perioder. Högst 30 markeringar per utkast.'));return}
+  if(d.exported&&!confirm(tr('Adding periods will reset exported clip times. Continue?','Nya perioder återställer exporterade klipptider. Fortsätta?')))return
+  invalidate(d)
+  d.rows.push(...fresh);d.rows.sort((a,b)=>a.tick-b.tick)
+  halt();audio.pause();render();changed();jumpToReport()
+ }
  function record(r){
   const d=current()
   halt();audio.pause();jumpToReport()
@@ -332,7 +398,7 @@ const reportUI=(()=>{
    if(!confirm(tr('Switch to the message author and add the quote to their draft?','Byt till avsändaren och lägg till citatet i den spelarens utkast?')+'\n'+x.Name))return
    select(matches[0])
   }
-  record({type:'chat',tick:x.Tick,round:x.Round,name:x.Name,text:x.Text})
+  record({type:'chat',tick:x.Tick,round:x.Round,name:x.Name,text:x.Text,channel:x.Channel})
  }
  async function replayTime(){
   if(!rec)return
@@ -406,5 +472,5 @@ const reportUI=(()=>{
   }catch{if(selected&&current()===d)saveMessage(tr('Could not save this report. Your draft is still here.','Kunde inte spara rapporten. Utkastet finns kvar.'))}
   finally{saveLocal.disabled=false}
  }
- return {saved,stamp:evidenceStamp,restore,quote,render,record,planBatch,applyBatch}
+ return {playerBatch,afkBatch,saved,stamp:evidenceStamp,restore,quote,render,record,planBatch,applyBatch}
 })()

@@ -76,6 +76,9 @@ function halt(){
  $('rpPlay').textContent=tr('Play','Spela')
 }
 function reset(){
+ setDemoRoomLink($('matchRoomLink'),'')
+ context96.stop();review97.reset()
+ chatMatch=null;chatResults=null;$('chat').replaceChildren();if($('chatTools'))$('chatTools').hidden=true
  voiceOwner=null;copySequence++;receipt.textContent=''
  cameraUI.reset()
  saveProgress();progressKey=lastProgress="";dirtyProgress=false
@@ -191,6 +194,7 @@ function insights(){
 $('rpReload').onclick=()=>$('file').click()
 function mount(){
  reset()
+ setDemoRoomLink($('matchRoomLink'),data.File)
  matchTools.mount()
  initAnalysis()
  rec=data.Replay
@@ -258,7 +262,7 @@ free.onchange=()=>{
  else stopFlight()
 }
 document.addEventListener('keydown',e=>{
- if(!view3||!free.checked||!panel.open||dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('textarea,select,input:not([type=checkbox]),[contenteditable]'))return
+ if(!view3||!free.checked||!panel.open||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('textarea,select,input:not([type=checkbox]),[contenteditable]'))return
  if(!/^Key[WASDQE]$/.test(e.code))return
  e.preventDefault();keys.add(e.code);if(!flight)flight=requestAnimationFrame(fly)
 })
@@ -475,7 +479,7 @@ full.onclick=async()=>{
 }
 document.addEventListener('fullscreenchange',fullText)
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&node.classList.contains('expanded'))leaveFull()
+ if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&node.classList.contains('expanded'))leaveFull()
 
 })
 let fixedMap=null
@@ -844,14 +848,25 @@ function csCommand(t,hz,lead){
  const k=Math.max(0,Math.floor(t)-Math.round(hz*lead))
  return Number.isSafeInteger(k)?'demo_gototick '+k:''
 }
-function csButtons(source){
+function chatChannelLabel(channel){
+ if(channel==='team')return tr('Team chat','Lagchatt')
+ if(channel==='all')return tr('All chat','Allmän chatt')
+ return tr('Unknown channel','Okänd kanal')
+}
+function chatPlaybackHint(channel){
+ if(channel==='team')return tr('CS2 hides team chat in demos. Review the message in DemoCue.','CS2 döljer lagchatt i demor. Granska meddelandet i DemoCue.')
+ if(!channel)return tr('Reimport the original demo to identify the channel. CS2 hides team chat.','Importera originaldemon igen för att se kanalen. CS2 döljer lagchatt.')
+ if(channel!=='all')return tr('Channel unrecognized. CS2 may hide this message.','Okänd kanal. CS2 kan dölja meddelandet.')
+ return tr('Paste the command in CS2 and play through the message tick.','Klistra in kommandot i CS2 och spela förbi meddelandets tick.')
+}
+function csButtons(source,chat=false){
  const box=el('span','');box.className='csPair'
  const read=()=>typeof source==='function'?source():source
- for(const lead of [0,5]){
-  const label=lead?'−5 s':'CS2',b=el('button',label)
+ for(const lead of (chat?[5,0]:[0,5])){
+  const label=chat?(lead?'CS2 −5 s':tr('Exact','Exakt')):(lead?'−5 s':'CS2'),b=el('button',label)
   b.type='button'
   const hint=tr('Copy CS2 command','Kopiera CS2-kommando')+' · '+(lead?tr('5 seconds earlier','5 sekunder tidigare'):tr('Exact tick','Exakt tick'))
-  b.title=b.ariaLabel=hint+(typeof source==='function'?'':' · '+csCommand(read(),data.Replay?.Rate||64,lead))
+  b.title=b.ariaLabel=(chat?label+' · ':'')+hint+(typeof source==='function'?'':' · '+csCommand(read(),data.Replay?.Rate||64,lead))
   let timer
   b.onclick=async()=>{
    const cmd=csCommand(read(),data.Replay?.Rate||64,lead)
@@ -941,7 +956,7 @@ stream.innerHTML=`<summary>${tr('Incident timeline','Händelsetidslinje')} <smal
 <div class=tools><select id=incKind aria-label="${tr('Event type','Händelsetyp')}">
 <option value=all>${tr('All events','Alla händelser')}</option><option value=voice>${tr('Voice','Röst')}</option><option value=chat>${tr('Chat','Chatt')}</option><option value=kill>${tr('Kills','Elimineringar')}</option><option value=bomb>${tr('Bomb events','Bombhändelser')}</option></select>
 <input type=search id=incText placeholder="${tr('Player or chat text','Spelare eller chatttext')}">
-<small>${tr('Copy CS2 at the event or −5 s before it. Paste in the console with the same demo open.','Kopiera med CS2 för exakt tick eller −5 s för försprång. Klistra in i konsolen med samma demo öppen.')}</small></div>
+<small>${tr('For chat, copy CS2 −5 s and play through the tick. CS2 hides team chat. Other CS2 buttons copy the exact tick.','För chatt, kopiera CS2 −5 s och spela förbi tickvärdet. CS2 döljer lagchatt. Övriga CS2-knappar kopierar exakt tick.')}</small></div>
 <div id=incList></div><button id=incMore>${tr('Show more','Visa fler')}</button>`
 $('rpHint').before(stream)
 let timeline=[]
@@ -971,7 +986,7 @@ function showTimeline(more=false){
    if(x.p){select(x.p);mode.value='solo';voiceControls()}
    goTo(x.t-5*rate);cv.scrollIntoView({block:'center'})
   }
-  line.append(view,el('b',({voice:tr('Voice','Röst'),chat:tr('Chat','Chatt'),kill:'Kill',bomb:'Bomb'})[x.kind]),el('span',x.label),el('small','Tick '+x.t),csButtons(x.t))
+  line.append(view,el('b',({voice:tr('Voice','Röst'),chat:tr('Chat','Chatt'),kill:'Kill',bomb:'Bomb'})[x.kind]),el('span',x.label),el('small','Tick '+x.t),csButtons(x.t,x.kind==='chat'))
   list.append(line)
  }
  if(!hits.length)list.textContent=tr('No matches','Inga träffar')
@@ -995,5 +1010,5 @@ $('incMore').onclick=()=>showTimeline(true)
 /*CAMERA*/
 mountQuickNavigation()
 /*HELP*/
-window.replay={showVoiceTick,resume:matchViews.resume,study:study.open,paintFlags:speechUI.paintFlags,openView:matchViews.open,report:reportUI,reset,mount,setPlayer,halt,leaveNative}
+window.replay={renderMatchChat,showVoiceTick,resume:matchViews.resume,study:study.open,paintFlags:speechUI.paintFlags,openView:matchViews.open,report:reportUI,reset,mount,setPlayer,halt,leaveNative}
 })()

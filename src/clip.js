@@ -36,7 +36,9 @@ let startClip=null,endClip=null,clipURL='',encoding=false,aborted=false,queue=[]
 const preview=$('cVideo'),saveClip=$('cSave'),progress=$('cProgress'),state=$('cState')
 const director=makeDirector()
 let selection=null
+let clipAbort=null
 function clearClip(){
+ if(encoding||dialog.open||clipURL)stopClip()
  director.reset();selection=null;$('cTitle').value=''
  startClip=endClip=null;queue=[];gains.clear()
  $('cMixer').hidden=true;$('cMix').setAttribute('aria-expanded','false');clipLabels()
@@ -172,7 +174,9 @@ $('cLast').textContent=tr('Last 15 s','Senaste 15 s')
 clipLabels()
 function stopClip(){
  guides.hidden=true
- if(encoding){aborted=true;draftEnd?.();return}
+ if(encoding){aborted=true;clipAbort?.abort();draftEnd?.();return}
+ $('cPlay').onclick=$('cScrub').oninput=$('cGuide').onchange=null
+ saveClip.removeAttribute('href')
  $('cDraft').width=$('cDraft').height=1
  preview.pause();preview.removeAttribute('src');preview.load()
  if(clipURL)URL.revokeObjectURL(clipURL)
@@ -189,37 +193,37 @@ for(const event of ['keydown','drop'])document.addEventListener(event,e=>{
 },true)
 function checkClip(){if(aborted)throw Error(tr('Export cancelled.','Export avbruten.'))}
 const yieldClip=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
-async function mixClip({duration,parts,spans}){
- if(mode.value==='off'||mode.hidden)return null
- const length=Math.ceil(duration*48000),mix=new Float32Array(length),count=new Uint8Array(length)
+async function mixClip({duration,parts,spans,voice}){
+ if(!voice&&(mode.value==='off'||mode.hidden))return null
+ const length=Math.ceil(duration*48000),mix=new Float32Array(length),count=voice?null:new Uint8Array(length)
  let sound=false
  for(const [i,p] of people.entries()){
   checkClip()
-  if(!p?.Marks?.length||!gain(p))continue
+  if(!p?.Marks?.length||(voice?p!==voice:!gain(p)))continue
   let pcm
   for(const s of parts)for(const [j,m] of p.Marks.entries()){
    const next=p.Marks[j+1]
    const from=Math.max(s.a,m.Tick),to=Math.min(s.b,next?.Tick??Infinity,m.Tick+((next?.Offset??p.Seconds)-m.Offset)*rate)
-   if(to<=from||!included(p,i,from))continue
+   if(to<=from||(!voice&&!included(p,i,from)))continue
    if(!pcm){
-    const res=await fetch('voice/'+p.ID+'?key='+data.Key)
+    const res=await fetch('voice/'+p.ID+'?key='+data.Key,{signal:clipAbort.signal})
     if(!res.ok)throw Error(tr('Voice unavailable','Röstspåret saknas'))
     const buffer=await new OfflineAudioContext(1,1,48000).decodeAudioData(await res.arrayBuffer())
-    pcm=buffer.getChannelData(0)
+    checkClip();pcm=buffer.getChannelData(0)
    }
    const dst=Math.round((s.at+(from-s.a)/(rate*s.speed))*48000),src=Math.round((m.Offset+(from-m.Tick)/rate)*48000)
-   const stop=Math.min(length,Math.round((s.at+(to-s.a)/(rate*s.speed))*48000)),vol=gain(p)
-   if(spans&&p===selected&&src<pcm.length)spans.push({mark:j,index:s.index,lo:src/48000,hi:Math.min(pcm.length,src+(stop-dst)*s.speed)/48000,at:dst/48000,speed:s.speed})
+   const stop=Math.min(length,Math.round((s.at+(to-s.a)/(rate*s.speed))*48000)),vol=voice?1:gain(p)
+   if(spans&&p===(voice||selected)&&src<pcm.length)spans.push({mark:j,index:s.index,lo:src/48000,hi:Math.min(pcm.length,src+(stop-dst)*s.speed)/48000,at:dst/48000,speed:s.speed})
    for(let k=dst;k<stop;k++){
     const x=src+(k-dst)*s.speed,n=Math.floor(x)
     if(n>=pcm.length)break
     mix[k]+=(pcm[n]+((pcm[n+1]??pcm[n])-pcm[n])*(x-n))*vol
-    count[k]++;sound=true
+    if(count)count[k]++;sound=true
    }
   }
  }
  if(!sound)return null
- for(let k=0;k<length;k++)if(count[k])mix[k]=clamp(mix[k]/Math.sqrt(count[k]),-1,1)
+ for(let k=0;k<length;k++)if(!count||count[k])mix[k]=clamp(count?mix[k]/Math.sqrt(count[k]):mix[k],-1,1)
  return mix
 }
 function clipTrack(codec){
@@ -329,7 +333,7 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds,subject=selected){
     text(i+1,x+12,ty+step*.63,16,color(side))
     text(p.Name,x+44,ty+step*.63,17,now[i]?'#f0f7ff':'#8fa2b2',w-150)
     text(now[i]?now[i].hp+' HP':'—',x+w-74,ty+step*.63,15,'#bcd3de',70)
-    if(withAudio&&gain(p)&&included(p,i,tick)&&liveSegment(p,tick))text('●',x+w-98,ty+step*.63,17,'#65e6be')
+    if(withAudio&&(plan.voice?p===plan.voice:gain(p)&&included(p,i,tick))&&liveSegment(p,tick))text('●',x+w-98,ty+step*.63,17,'#65e6be')
    }
   }
  }
@@ -355,7 +359,7 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds,subject=selected){
   box(mid-w/2,bottom-h,w,h,'#040c15f2')
   box(mid-w/2,bottom-h,4,h,'#72deda')
   c.textAlign='center'
-  text(selected.Name+'  ·  '+tr('Transcript ≈','Utskrift ≈'),mid,bottom-h+23,16,'#92e2df',w-26)
+  text((plan.voice||selected).Name+'  ·  '+tr('Transcript ≈','Utskrift ≈'),mid,bottom-h+23,16,'#92e2df',w-26)
   lines.forEach((v,i)=>text(v,mid,bottom-h+55+i*31,size,'#ffffff',w-28))
   bottom-=h+8;c.restore()
  }
@@ -376,9 +380,9 @@ function paintClip(c,withAudio,s,quotes,caption,plan,seconds,subject=selected){
  }
  if(plan.show)return
  box(0,H-(tall?110:60),W,tall?110:60,'#101f2d')
- if(subject&&(rosterOn||stats))text(subject.Name,22,H-(tall?70:24),20,'#8bdde7',260)
+ if(subject&&(plan.voice||rosterOn||stats))text(subject.Name,22,H-(tall?70:24),20,'#8bdde7',260)
  if(stats&&subject)text(tr('Match','Match')+'   K / D / A    '+[subject.K,subject.D,subject.A].join(' / ')+'     HS  '+(subject.K?Math.round(subject.HS*100/subject.K):0)+'%',306,H-(tall?70:24),17,'#e8f2f8',385)
- text(withAudio?mode.selectedOptions[0].text:tr('No audio','Utan ljud'),tall?22:737,H-24,17,'#bcd3de',225)
+ text(withAudio?(plan.voice?tr('Player voice','Spelarröst'):mode.selectedOptions[0].text):tr('No audio','Utan ljud'),tall?22:737,H-24,17,'#bcd3de',225)
  text((view3?'3D':'2D')+tr(' replay · approximate timing','-replay · ungefärlig tid'),W-300,H-24,16,'#99adbf',285)
 }
 function renderTime(c,plan,seconds,sound){
@@ -386,7 +390,7 @@ function renderTime(c,plan,seconds,sound){
  tick=Math.min(s.b-.00001,s.a+(seconds-s.at)*rate*s.speed)
  const cue=plan.cues[upper(plan.cues,x=>x.start,seconds)]
  const shot=plan.camera?.apply(s.index,tick)
- draw(true,shot?.subject);paintClip(c,sound,s,plan.quotes,sound&&cue&&seconds<cue.stop?cue:null,plan,seconds,shot?.subject)
+ draw(true,plan.voice||shot?.subject);paintClip(c,sound,s,plan.quotes,sound&&cue&&seconds<cue.stop?cue:null,plan,seconds,plan.voice||shot?.subject)
  if(plan.draft&&!guides.hidden&&$('cGuide').checked){
   const w=c.canvas.width,h=c.canvas.height,portrait=h>w
   c.save();c.resetTransform()
@@ -438,14 +442,14 @@ function draft(c,plan,pcm,ctx){
   pause();paint()
  })
 }
-async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs').checked,reviewed=null,evidence=false){
+async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs').checked,reviewed=null,evidence=false,voice=null){
  if(encoding||mapTask)return
  halt();audio.pause();stopFlight()
  const savedZoom=zoom
  const prevStyle=cv.style.cssText,prevPan=[panX,panY],oldW=cv.clientWidth,oldH=cv.clientHeight
  const restore=tick,list=reportCuts||edits(),plan=planClips(list),{duration}=plan
  plan.camera=reportCuts?null:clipCameraSession(list);plan.draft=isDraft
- plan.quotes=quotes;plan.cues=[];plan.captionInfo=''
+ plan.voice=voice;plan.quotes=quotes;plan.cues=[];plan.captionInfo=''
  if(subtitles)plan.spans=[]
  const tall=$('cFormat').value==='tall',size=Number($('cSize').value),fps=parseInt($('cFPS').value)
  const {width,height,bitrate:base}=clipSpec(size,fps,tall,$('cQuality').value)
@@ -455,12 +459,12 @@ async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs'
  const {bitrate}=clipBudget(base,duration,target)
  plan.show=!evidence&&$('cStyle').value==='show'
  plan.title=$('cTitle').value.trim().replace(/[\u202a-\u202e\u2066-\u2069]/g,'')
- encoding=true;aborted=false;preview.hidden=saveClip.hidden=$('cDraft').hidden=$('cTransport').hidden=true
+ clipAbort=new AbortController();encoding=true;aborted=false;preview.hidden=saveClip.hidden=$('cDraft').hidden=$('cTransport').hidden=true
  progress.hidden=false;progress.value=0;state.textContent=tr('Preparing audio…','Förbereder ljud…')
  $('cStop').textContent=tr('Cancel','Avbryt');dialog.showModal()
  let enc,ctx
  try{
- if(isDraft&&mode.value!=='off'&&!mode.hidden){ctx=new AudioContext();await ctx.resume()}
+ if(isDraft&&(voice||mode.value!=='off'&&!mode.hidden)){ctx=new AudioContext();await ctx.resume()}
  if(plan.camera)await plan.camera.prepare()
  checkClip()
  let pcm=await mixClip(plan)
@@ -469,6 +473,7 @@ async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs'
   if(!plan.spans.length)throw Error(tr('Enable the selected voice and include its audio in the clip, or turn subtitles off.','Slå på vald röst och välj ett klipp med spelarens ljud, eller stäng av undertexter.'))
   const {cues,omitted}=cueSubtitles(reviewed??speechUI.rowsFor(selected),plan.spans)
   if(!cues.length)throw Error(tr('No complete subtitle lines in this audio. Extend the clip, transcribe a shorter selection or disable subtitles.','Inga hela undertextrader i ljudet. Förläng klippet, transkribera ett kortare urval eller stäng av undertexter.'))
+  if(voice&&cues.length!==reviewed.length)throw Error(tr('Some quotes lack matching audio. Try fewer incidents.','Några citat saknar motsvarande ljud. Prova färre incidenter.'))
   plan.cues=cues;plan.captionInfo=' · '+cues.length+(cues.length===1?tr(' subtitle',' undertextrad'):tr(' subtitles',' undertextrader'))+(omitted?' · '+omitted+tr(' cut lines skipped',' avklippta rader hoppades över'):'')
  }
  const surface=isDraft?$('cDraft'):document.createElement('canvas')
@@ -537,7 +542,7 @@ async function createMovie(isDraft,reportCuts=null,quotes=[],subtitles=$('cSubs'
  if(enc&&enc.state!=='closed')enc.close()
  if(ctx)ctx.close()
  fixedMap=null;clipDensity=0;cv.style.cssText=prevStyle;[panX,panY]=prevPan;zoom=savedZoom;plan.camera?.restore();tick=restore;layout();fit(cv)
- encoding=false;progress.hidden=true;$('cStop').textContent=tr('Close','Stäng');goTo(restore)
+ clipAbort=null;encoding=false;progress.hidden=true;$('cStop').textContent=tr('Close','Stäng');goTo(restore)
  if(aborted)stopClip()
  }
 }

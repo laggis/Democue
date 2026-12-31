@@ -40,7 +40,7 @@ type MatchView struct {
 
 func (v MatchView) valid() bool {
 	switch v.Page {
-	case "overview", "review", "analytics", "highlights", "replay", "stats":
+	case "overview", "review", "afk", "analytics", "highlights", "replay", "stats":
 	default:
 		return false
 	}
@@ -68,7 +68,8 @@ func (v MatchView) valid() bool {
 }
 
 type State struct {
-	Cameras []CameraView `json:",omitempty"`
+	Review97 map[string]bool `json:",omitempty"`
+	Cameras  []CameraView    `json:",omitempty"`
 	Organization
 	ResumeTick    int
 	ResumeSeconds float64
@@ -76,6 +77,7 @@ type State struct {
 	Opened        int64      `json:",omitempty"`
 	Note          string     `json:",omitempty"`
 	Star          bool
+	StarredAt     int64 `json:",omitempty"`
 	Pins          map[string][]float64
 }
 type Item struct {
@@ -99,7 +101,7 @@ var root string
 var valid = regexp.MustCompile("^[0-9a-f]{64}$")
 var playerID = regexp.MustCompile("^[0-9]{1,20}$")
 
-func setup() {
+func setup() bool {
 	dir, err := os.UserConfigDir()
 	if local := os.Getenv("LOCALAPPDATA"); local != "" {
 		dir = local
@@ -109,9 +111,11 @@ func setup() {
 		panic(err)
 	}
 	root = filepath.Join(dir, "PenguinDemoStudio", "matches")
+	_, previous := os.Lstat(filepath.Dir(root))
 	if err = os.MkdirAll(root, 0700); err != nil {
 		panic(err)
 	}
+	return os.IsNotExist(previous)
 }
 func read(path string, obj any) error {
 	b, e := os.ReadFile(path)
@@ -168,7 +172,11 @@ func storeMatch(m *Match, name string, size int64) error {
 			if err := readAnalysis(dir, &old); err != nil {
 				return err
 			}
-			if old.Replay == nil || old.Replay.Version < m.Replay.Version {
+			refreshChat := legacyChat(old.Chat) && len(m.Chat) > 0 && !legacyChat(m.Chat)
+			if refreshChat {
+				old.Chat = m.Chat
+			}
+			if refreshChat || old.Replay == nil || old.Replay.Version < m.Replay.Version {
 				before, err := os.Stat(meta)
 				if err != nil {
 					return err
@@ -299,7 +307,7 @@ func reusableMatch(key string) *Match {
 	}
 	var m Match
 	dir := filepath.Join(root, key)
-	if readAnalysis(dir, &m) != nil || m.Key != key || m.Replay == nil || m.Replay.Version != replayVersion || len(m.Replay.Frames) == 0 || len(m.Players) == 0 {
+	if readAnalysis(dir, &m) != nil || m.Key != key || legacyChat(m.Chat) || m.Replay == nil || m.Replay.Version != replayVersion || len(m.Replay.Frames) == 0 || len(m.Players) == 0 {
 		return nil
 	}
 	for id, p := range m.Players {
@@ -331,6 +339,8 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 		}
 		c.MyID = ""
 		return c, write(customPath(), c)
+	case "review-later":
+		return reviewLater(w, r)
 	case "privacy":
 		return privateData(false)
 	case "erase-data":
@@ -339,6 +349,17 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 			return nil, fmt.Errorf("Confirmation required")
 		}
 		return privateData(true)
+	case "context-mode":
+		mode := q.Get("mode")
+		if mode != "standard" && mode != "balanced" && mode != "advanced" {
+			return nil, fmt.Errorf("Invalid context mode")
+		}
+		var c Custom
+		if err := read(customPath(), &c); err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
+		c.ContextMode = mode
+		return mode, write(customPath(), c)
 	case "custom":
 		return saveCustom(w, r)
 	case "play-local":
@@ -484,6 +505,32 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 			_ = updateMetadata(&m, "")
 		}
 		return m, nil
+	case "review-marks":
+		var patch struct {
+			Keys    []string
+			Checked *bool
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&patch); err != nil || len(patch.Keys) < 1 || len(patch.Keys) > 256 || patch.Checked == nil {
+			return nil, fmt.Errorf("Invalid review marks")
+		}
+		if it.Review97 == nil {
+			it.Review97 = map[string]bool{}
+		}
+		format := regexp.MustCompile("^[acv][0-9a-f]{16}$")
+		for _, k := range patch.Keys {
+			if !format.MatchString(k) {
+				return nil, fmt.Errorf("Invalid review identifier")
+			}
+			if *patch.Checked {
+				it.Review97[k] = true
+			} else {
+				delete(it.Review97, k)
+			}
+		}
+		if len(it.Review97) > 20000 {
+			return nil, fmt.Errorf("Too many marks")
+		}
+		return true, write(filepath.Join(dir, "state.json"), it.State)
 	case "organize":
 		if e = organize(w, r, &it); e != nil {
 			return nil, e
@@ -519,6 +566,10 @@ func handle(action string, w http.ResponseWriter, r *http.Request) (any, error) 
 		it.Note = strings.TrimSpace(note)
 	case "star":
 		it.Star = !it.Star
+		it.StarredAt = 0
+		if it.Star {
+			it.StarredAt = time.Now().UnixMilli()
+		}
 	case "pin":
 		id := q.Get("id")
 		if !playerID.MatchString(id) {

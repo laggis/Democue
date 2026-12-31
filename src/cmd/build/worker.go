@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-func compileWorker(stage string) string {
+func compileWorker(stage string, vulkan bool) string {
 	build := filepath.Join(stage, "cm")
 	run := func(args ...string) {
 		c := exec.Command("cmake", args...)
@@ -36,7 +36,14 @@ func compileWorker(stage string) string {
 			panic("Missing " + tool + ". Run build-from-source.cmd with MSVC, Windows SDK and CMake installed.")
 		}
 	}
-	run(configureArgs(build)...)
+	if vulkan {
+		build += "-vulkan"
+	}
+	args := configureArgs(build)
+	if vulkan {
+		args = append(args, "-DGGML_VULKAN=ON")
+	}
+	run(args...)
 	run("--build", build, "--target", "whisper-cli")
 	worker := filepath.Join(build, "bin", "whisper-cli.exe")
 	check(checkAMD64(worker))

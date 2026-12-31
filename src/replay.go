@@ -30,30 +30,48 @@ type Loadout struct {
 	Active  string
 	Utility int
 }
+type PlayerActivity struct {
+	Tick     int
+	ID, Kind string
+}
 type Replay struct {
-	Actions []UtilityAction
-	Hits    []Hit
-	Gear    [][]Loadout
-	Version int
-	Events  []Incident
-	Economy [][]int
-	Rate    float64
-	IDs     []string
-	Frames  [][]int
-	Rounds  []Stage
-	Places  map[string][3]int
+	Activity []PlayerActivity `json:",omitempty"`
+	Actions  []UtilityAction
+	Hits     []Hit
+	Gear     [][]Loadout
+	Version  int
+	Events   []Incident
+	Economy  [][]int
+	Rate     float64
+	IDs      []string
+	Frames   [][]int
+	Rounds   []Stage
+	Places   map[string][3]int
 }
 type Stage struct {
 	Num, Start, Live, End, Winner int
 	Score                         *[2]int
 }
 
-const replayVersion = 7
+const replayVersion = 8
 
 func record(p dem.Parser, m *Match, get func(uint64) *Player) {
 	gs := p.GameState()
 	r := &Replay{Version: replayVersion, Rate: 64, Places: make(map[string][3]int)}
 	recordUtility(p, r)
+	activity := func(u *common.Player, kind string) {
+		if u == nil || u.IsBot || u.SteamID64 == 0 || gs.IsWarmupPeriod() || !gs.IsMatchStarted() {
+			return
+		}
+		r.Activity = append(r.Activity, PlayerActivity{gs.IngameTick(), fmt.Sprint(u.SteamID64), kind})
+	}
+	p.RegisterEventHandler(func(e events.WeaponFire) { activity(e.Shooter, "shot") })
+	p.RegisterEventHandler(func(e events.PlayerDisconnected) { activity(e.Player, "disconnect") })
+	type openingState struct {
+		pitch           float32
+		active, offline bool
+	}
+	opening := make(map[uint64]*openingState)
 	slots := make(map[uint64]int)
 	last := -100
 	lastMoney := -100
@@ -118,6 +136,7 @@ func record(p dem.Parser, m *Match, get func(uint64) *Player) {
 		}
 		r.Rounds = append(r.Rounds, Stage{Num: gs.TotalRoundsPlayed() + 1, Start: k})
 		stage = &r.Rounds[len(r.Rounds)-1]
+		clear(opening)
 		lastMoney = -100
 		ct, t := gs.TeamCounterTerrorists(), gs.TeamTerrorists()
 		if ct != nil && t != nil && ct.Entity != nil && t.Entity != nil {
@@ -161,6 +180,21 @@ func record(p dem.Parser, m *Match, get func(uint64) *Player) {
 			row, place, alive := samplePlayer(u)
 			if !alive {
 				continue
+			}
+			if stage.Live > 0 && stage.End == 0 && float64(k-stage.Live) <= 45*r.Rate {
+				state := opening[u.SteamID64]
+				if state == nil {
+					state = &openingState{pitch: openingPitch(u)}
+					opening[u.SteamID64] = state
+				}
+				if !u.IsConnected && !state.offline {
+					activity(u, "disconnect")
+					state.offline = true
+				}
+				if !state.active && openingAim(u, state.pitch) {
+					activity(u, "aim")
+					state.active = true
+				}
 			}
 			idx, ok := slots[u.SteamID64]
 			if !ok {
@@ -265,4 +299,15 @@ func crouch(u *common.Player) (duck bool) {
 func airborne(u *common.Player) (air bool) {
 	defer func() { _ = recover() }()
 	return u.IsAirborne()
+}
+
+// Optional CS2 pawn properties should never interrupt replay extraction.
+func openingPitch(u *common.Player) (v float32) {
+	defer func() { _ = recover() }()
+	return u.ViewDirectionY()
+}
+func openingAim(u *common.Player, initial float32) (active bool) {
+	defer func() { _ = recover() }()
+	delta := math.Remainder(float64(openingPitch(u)-initial), 360)
+	return math.Abs(delta) >= 12 || u.IsScoped()
 }

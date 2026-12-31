@@ -1,4 +1,4 @@
-# DemoCue 0.51.4 · Full source
+# DemoCue 1.0.0 · Full source
 
 Both Full builds have the same DemoCue features. Extract the entire project into a short path such as C:\Dev\DemoCue and use a fresh destination when unpacking the output.
 
@@ -31,3 +31,9 @@ go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico democue.ico -o icon_windo
 ```
 
 Third-party code retains its original notices. See LICENSES.txt, the bundled component licenses and the project LICENSE. For binary distribution provide the matching source including third_party and src/vendor.
+
+### Optional Vulkan worker
+
+Run `build-from-source.cmd -vulkan` with the Vulkan SDK on PATH. The build hashes the separate static executable and embeds its digest in DemoCue. Keep speech/vulkan/whisper-cli.exe with its matching DemoCue.exe. The loader comes from the graphics driver. CPU builds do not need the SDK.
+
+The distributed Windows Full Vulkan worker uses the included modified whisper.cpp sources. The CLI adds a device probe, skips dynamic backend discovery for the static Vulkan build and reports GPU initialization to the host. Explicit algorithm includes support libc++. The cross-build uses LLVM-MinGW x64 UCRT, Vulkan headers 1.4.309, glslc and a native GCC shader generator. See docs/build-vulkan-linux.sh for equivalent CMake settings. The distributed CPU worker uses the same modified source and compiler without Vulkan. Both expose the private framed stdin protocol in examples/cli/democue.hpp. The legacy build-full.cmd uses the upstream one-shot CPU runtime. Use build-from-source.cmd to compile the persistent CPU worker.

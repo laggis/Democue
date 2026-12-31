@@ -28,3 +28,5 @@ for(const page of ['en.html','index.html']){
  assert.equal(target({...player,clip:null},49.85,'selection',64),null)
  assert.equal(target({Marks:[]},0,'segment',64),null)
 }
+assert.equal(cmd(110569,64,5),'demo_gototick 110249')
+assert.equal(cmd(110569,64,0),'demo_gototick 110569')

@@ -1,6 +1,6 @@
 # Roadmap
 
-The beta prioritizes reliable playback and private review. These are plans, with no release dates promised.
+Development after 1.0 prioritizes reliable playback and private review. These are plans, with no release dates promised.
 
 - [ ] Test both editions on clean Windows 11 installations, including paths with spaces and Swedish characters.
 - [ ] Check long matches, demos without voice and repeated imports across common recording sources.

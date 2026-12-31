@@ -8,11 +8,16 @@ import (
 )
 
 func hideSpeechWindow(c *exec.Cmd) {}
-func modelOK(path, want string) bool {
+func modelIssue(path, want string) string {
 	f, err := os.Open(path)
 	if err != nil {
-		return false
+		return "read"
 	}
 	defer f.Close()
-	return speechHash(f, want)
+	if !speechHash(f, want) {
+		return "mismatch"
+	}
+	return ""
 }
+
+func gpuIssue(path, want string) string { return modelIssue(path, want) }

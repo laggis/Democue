@@ -63,11 +63,12 @@ jobs:
           foreach ($package in $packages) {
             $folder = Join-Path $env:RUNNER_TEMP $package.BaseName
             Expand-Archive -LiteralPath $package.FullName -DestinationPath $folder
-            foreach ($file in 'DemoCue.exe','LICENSE','LICENSES.txt','PRIVACY.md','START.txt') {
+            foreach ($file in 'DemoCue.exe','Licenses/LICENSE','Licenses/LICENSES.txt','Licenses/THREE-LICENSE.txt','Licenses/ORT-LICENSE','Licenses/Tokenizer-LICENSE','Licenses/ORT-ThirdPartyNotices.txt') {
               if (!(Test-Path (Join-Path $folder $file))) { throw "Missing $file" }
             }
+            if (Get-ChildItem -LiteralPath $folder | Where-Object { $_.Name -notin 'DemoCue.exe','Licenses','speech' }) { throw 'Unexpected root files' }
             if ($package.Name -like '*-Full*.zip') {
-              foreach ($line in Get-Content "$folder/Speech-SHA256.txt") {
+              foreach ($line in Get-Content "$folder/speech/Speech-SHA256.txt") {
                 $hash, $path = $line -split '\s+', 2
                 if ((Get-FileHash (Join-Path $folder $path)).Hash -ne $hash) { throw "Mismatch $path" }
               }

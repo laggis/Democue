@@ -40,3 +40,18 @@ const timed=[{...merged.added[0],sec:150}]
 assert.equal(compose('Player','Mirage',opts,timed).split('\n').at(-1),'02:30 R2 T520 Voice ≈ “Edited” https://youtu.be/'+token+'?t=147')
 assert(!compose('Player','Mirage',{...opts,withLinks:false},timed).includes('youtu.be'))
 console.log('Evidence selection, snapshots and time links passed')
+
+const [timing79,report79]=new Function(code.split('const reportUI=')[0]+';return [exportTiming,smartReport]')()
+const parts79=[{a:1664,b:2496,at:0,speed:1},{a:18880,b:19584,at:13,speed:1}]
+const hits79=[1984,2080,19200].map(tick=>({row:{tick,round:tick===19200?4:1},quote:'test'}))
+const export79=timing79(hits79.map(h=>h.row),parts79,64)
+assert.deepEqual(export79.times,[5,6,18])
+assert.equal(timing79([{tick:2496}],parts79,64),null)
+export79.url='https://youtube.com/watch?v=abcdefghijk&t=99'
+const groups79=[hits79.slice(0,2),hits79.slice(2)]
+const result79=report79('Test','Mirage',groups79,'faceit',export79)
+assert.match(result79.text,/FACEIT/)
+assert.match(result79.text,/2 incidents · 3 quotes/)
+assert.equal(result79.links[2].href,'https://youtu.be/abcdefghijk?t=18')
+assert.equal(report79('Test','Mirage',groups79,'general',null).links.length,0)
+assert.equal(report79('Test','Mirage',groups79,'general',{...export79,url:'https://example.net'}).links.length,0)

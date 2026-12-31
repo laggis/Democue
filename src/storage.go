@@ -75,13 +75,37 @@ func pack(raw []byte) ([]byte, error) {
 func saveAnalysis(dir string, raw []byte) (int64, error) {
 	p := filepath.Join(dir, "match.json")
 	if len(raw) >= minAnalysis {
-		b, e := pack(raw)
+		// Save directly into the uncommitted import directory. Never keep
+		// a second, growing compressed copy of a replay in memory.
+		dst := p + ".gz"
+		f, e := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if e != nil {
 			return 0, e
 		}
-		if len(b) < len(raw) {
-			raw = b
-			p += ".gz"
+		keep := false
+		defer func() {
+			if !keep {
+				_ = os.Remove(dst)
+			}
+		}()
+		z, _ := gzip.NewWriterLevel(f, gzip.BestSpeed)
+		_, e = z.Write(raw)
+		if closeErr := z.Close(); e == nil {
+			e = closeErr
+		}
+		if closeErr := f.Close(); e == nil {
+			e = closeErr
+		}
+		if e != nil {
+			return 0, e
+		}
+		st, e := os.Stat(dst)
+		if e != nil {
+			return 0, e
+		}
+		if st.Size() < int64(len(raw)) {
+			keep = true
+			return st.Size(), nil
 		}
 	}
 	return int64(len(raw)), os.WriteFile(p, raw, 0600)

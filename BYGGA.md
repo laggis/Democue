@@ -44,12 +44,12 @@ git diff --cached --stat
 Kontrollera att .github/workflows/build.yml finns med och att inga privata filer, inspelningar, nycklar eller byggresultat ingår. Ersätt DITT-KONTO med ditt GitHub-namn.
 
 ```powershell
-git commit -m "Prepare DemoCue 0.51.4 for Windows"
+git commit -m "Prepare DemoCue 1.0.0 for Windows"
 git remote add origin https://github.com/DITT-KONTO/DemoCue.git
 git push -u origin main
 ```
 
-Kontrollera Windows-bygget under Actions. Testa Full på en ren Windows-dator med en egen demo, röstsökning och MP4-export. När du är redo kan du göra repot publikt och bifoga båda Windows-paketen och motsvarande källkods-ZIP under Releases med taggen v0.51.4. GitHubs automatiska källkodsarkiv kräver att användaren bygger programmet själv.
+Kontrollera Windows-bygget under Actions. Testa Full på en ren Windows-dator med en egen demo, röstsökning och MP4-export. När du är redo kan du göra repot publikt och bifoga båda Windows-paketen och motsvarande källkods-ZIP under Releases med taggen v1.0.0. GitHubs automatiska källkodsarkiv kräver att användaren bygger programmet själv.
 
 Markera utgåvan som en förhandsversion. Använd samma kodversion för båda programmen och källkoden. Om du ändrar något behöver du bygga om paketen och skapa nya kontrollsummor. Publicera aldrig mappen med privata appdata.
 
@@ -58,5 +58,9 @@ Markera utgåvan som en förhandsversion. Använd samma kodversion för båda pr
 Kör kommandot i mappen med ZIP-filen och jämför resultatet med SHA256SUMS för samma utgåva.
 
 ```powershell
-Get-FileHash .\DemoCue-v0.51.4-Windows-x64-Full.zip -Algorithm SHA256
+Get-FileHash .\DemoCue-v1.0.0-Windows-x64-Full.zip -Algorithm SHA256
 ```
+
+För både CPU och Vulkan behövs även Vulkan SDK inklusive glslc. Kör build-from-source.cmd -vulkan i en kommandotolk. build-full.cmd använder bara CPU.
+
+Windows Full 1.0.0 behåller modellen i minnet under granskningen. Kör build-from-source.cmd för att bygga den nya CPU-motorn. build-full.cmd använder originalmotorn som startar om för varje segment.

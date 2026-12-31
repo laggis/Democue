@@ -49,13 +49,27 @@ input::placeholder,textarea::placeholder{color:#999ca0}
 .tile .details{min-width:0}
 .file{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .tile .score{font-weight:500;white-space:nowrap}
-.tile .tools{justify-content:flex-end;gap:5px}
+.tile .tools{justify-content:flex-end;gap:3px;flex-wrap:nowrap}
+.tile .tools button{white-space:nowrap;flex:none}
+.tile .tools button.laterClock{display:inline-grid;place-items:center}
+.tile .tools button.laterClock:hover{color:#7fe4e5}
 .tile .tools button:not(:first-child){font-size:18px;padding:0;width:30px;height:31px;background:none;border-color:transparent}
 .tile .tools button:not(:first-child):hover{background:#393b3e}
 .tile .tools button:last-child:hover{color:#ffac98}
 #downloads{max-height:250px;overflow:auto;border-radius:5px;margin:9px 0 13px}
 #downloads .between{border-bottom:1px solid var(--line);padding:10px 15px;gap:18px}
 #downloads span{flex:1;overflow-wrap:anywhere}
+#laterQueue{background:#101d27;border:1px solid var(--line);border-radius:8px;margin:0 0 14px;padding:10px 14px}
+#laterQueue summary{cursor:pointer;color:#76e0e0;font-weight:600}
+#laterQueue>.tools{margin:12px 0 6px}
+#laterQueue .tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#laterQueue input[type=text]{min-width:0;flex:1 1 210px}
+#laterQueue a{color:#7edade}
+#laterList{max-height:350px;overflow:auto}
+.laterRow{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.laterRow>div:first-child{flex:1 1 210px;overflow-wrap:anywhere}
+.laterRow small{display:block;margin-top:4px}
+#laterStatus:empty{display:none}
 #gallery h2{margin:0}
 #gallery p{max-width:860px;line-height:1.55}
 #status{margin:14px 0;color:#e3c392;overflow-wrap:anywhere}
@@ -111,6 +125,16 @@ aside article+article{margin-top:16px}
 #note,#feedback,#saveinfo{color:var(--accent);display:block;margin:7px 0}
 #chat div{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
 #chat button{margin-right:8px}
+#chatTools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0;font-size:13px}
+#chatTools label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#chatTools input{width:auto;margin:0;accent-color:var(--accent)}
+#chatSender{max-width:100%;width:auto;min-width:0}
+#chat .chatFlag .chatMeaning{color:#aadadd;margin:5px 0 0;line-height:1.45}
+#chatTools strong{color:#7fdde1}
+#chat .chatFlag{border-left:3px solid #ffb37c;padding-left:9px;background:#ffb37c09}
+#chat .chatFlag small{display:block;color:#ffca9e;margin-bottom:5px;font-weight:600}
+#chat mark{background:#55372d;color:#fff4ea;text-decoration:underline;text-underline-offset:3px;border-radius:3px}
+#chat bdi{white-space:pre-wrap}
 #templates{margin:9px 0 4px}
 #video{margin:8px 0 12px}
 #feedback+small{display:block;margin-top:8px}
@@ -174,7 +198,7 @@ input::placeholder,textarea::placeholder{color:#8697a8}
 .findWrap{position:relative;flex:1;max-width:460px;min-width:190px}
 .findWrap svg{position:absolute;left:12px;top:10px;color:#96adbe}
 #space{color:#9baebd}
-.labels,.tile{grid-template-columns:minmax(245px,2fr) minmax(110px,.9fr) minmax(140px,1fr) minmax(100px,.65fr) minmax(75px,.6fr) 165px;padding:13px 20px}
+.labels,.tile{grid-template-columns:minmax(245px,2fr) minmax(110px,.9fr) minmax(140px,1fr) minmax(100px,.65fr) minmax(75px,.6fr) 216px;padding:13px 20px}
 .labels{background:#0b1119;color:#b8c5d4;border:solid var(--edge);border-width:0 1px;font-weight:600;letter-spacing:.1px}
 .labels span:last-child{text-align:right;padding-right:6px}
 #cards,#downloads,article{background:#0c121a;border:1px solid var(--edge);border-radius:9px}
@@ -190,7 +214,7 @@ input::placeholder,textarea::placeholder{color:#8697a8}
 .tile .score b:last-child{color:#ecc28d}
 .tile .pins{display:flex;gap:8px;align-items:center;color:#bdc9d6}
 .tile .pins svg{color:#8398aa}
-.tile .openMatch{padding:6px 11px;background:#142630;color:#a6e3ed;border-color:#23505c}
+.tile .openMatch{gap:5px;padding:6px 8px;background:#142630;color:#a6e3ed;border-color:#23505c}
 .tile .tools button:not(:first-child):hover{background:#1d3040}
 #cards>small,#downloads>small{padding:38px 10px}
 #cards>small svg{display:block;color:#7295a7;margin:0 auto 10px}
@@ -215,7 +239,7 @@ aside article{padding:20px}
 #roster #count{position:sticky;top:0;z-index:1}
 #status{background:#101923;border:1px solid #374653;padding:14px;border-radius:6px}
 @media(max-width:1080px){
- .labels,.tile{grid-template-columns:minmax(215px,1.9fr) 110px 130px 88px 158px;padding:12px}
+ .labels,.tile{grid-template-columns:minmax(215px,1.9fr) 110px 130px 88px 208px;padding:12px}
  .labels span:nth-child(5),.tile .size{display:none}
  .labels span:nth-child(4){display:block}
  #space{width:100%;margin-left:0}
@@ -258,13 +282,13 @@ aside article{padding:20px}
  #trail svg{flex-shrink:0}
 }
 #brand{font-size:22px;letter-spacing:-.85px;padding:0 3px 0 0}#brand b{font-weight:730}#brand span{color:#77dce4}header small{margin-top:5px}</style><link rel="stylesheet" href="replay.css">
-<header><button id=brand aria-label="DemoCue"><b>Demo<span>Cue</span></b></button><small><a style="color:inherit" href="license" target="_blank" rel="noopener noreferrer" title="Visa licens · GPL-3.0-only">0.51.4 Public Beta</a></small><nav><button id=navlib class=active><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>Bibliotek</button><button id=favs aria-pressed=false><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>Favoriter</button><button id=navdl><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Hämtade filer</button></nav><button id=settingsButton title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Inställningar</span></button><select id=language aria-label="Språk"><option value=en>English</option><option value=sv selected>Svenska</option></select></header>
+<header><button id=brand aria-label="DemoCue"><b>Demo<span>Cue</span></b></button><small><a style="color:inherit" href="license" target="_blank" rel="noopener noreferrer" title="Visa licens · GPL-3.0-only">1.0.0 Official Release</a></small><nav><button id=navlib class=active><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>Bibliotek</button><button id=favs aria-pressed=false><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>Favoriter</button><button id=navdl><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Hämtade filer</button></nav><button id=settingsButton title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Inställningar</span></button><select id=language aria-label="Språk"><option value=en>English</option><option value=sv selected>Svenska</option></select></header>
 <main><div id=trail><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg><button id=crumb>DemoCue</button><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><strong id=location>Bibliotek</strong></div><input type=file hidden id=file accept=".dem,.zst,.bz2,.gz">
 <div id=intro><div><h1><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>Demobibliotek</h1><p>Dra hit en CS2-demo · .dem, .dem.zst, .dem.bz2 eller .dem.gz</p></div><button id=open class=primary><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>Lägg till demo</button></div>
 <p id=status role=status></p>
 <div id=gallery><div id=libraryView>
 
-<div class=tools id=filters><div class=findWrap><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0zm-2 6 6 6"/></svg><input id=find placeholder="Sök på karta, filnamn, spelare eller SteamID" type=search></div><select id=mapFilter aria-label="Karta"><option value="">Alla kartor</option></select><select id=order aria-label="Sortering"><option value=new>Senaste först</option><option value=old>Äldsta först</option><option value=map>Kartnamn</option><option value=pins>Flest bokmärken</option></select><button id=reload><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v6h-6M3 20v-6h6M4 9a9 9 0 0 1 15-3l2 4M3 14l2 4a9 9 0 0 0 15-3"/></svg>Uppdatera</button><small id=space></small></div>
+<div class=tools id=filters><div class=findWrap><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0zm-2 6 6 6"/></svg><input id=find aria-label="Sök i demobiblioteket" placeholder="Sök på karta, filnamn, spelare eller SteamID" type=search></div><select id=mapFilter aria-label="Karta"><option value="">Alla kartor</option></select><select id=order aria-label="Sortering"><option value=new>Senaste först</option><option value=old>Äldsta först</option><option value=map>Kartnamn</option><option value=pins>Flest bokmärken</option></select><button id=reload><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v6h-6M3 20v-6h6M4 9a9 9 0 0 1 15-3l2 4M3 14l2 4a9 9 0 0 0 15-3"/></svg>Uppdatera</button><small id=space></small></div>
 <div class=labels><span>Match</span><span>Ställning</span><span>Importerad</span><span>Bokmärken</span><span>Storlek</span><span>Åtgärder</span></div><div id=cards></div>
 <div class="between downloadbar"><h2><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Hämtade filer</h2><small id=scan>Automatisk sökning · 15 s</small></div>
 <div id=downloads></div>
@@ -326,9 +350,7 @@ startTrack(p);window.replay.setPlayer()
 let d=drafts[p.ID]??={text:'',video:''};$('draft').value=d.text;$('video').value=d.video;update();chat();window.replay.report.restore()}
 function update(){let s=$('draft').value;Object.assign(drafts[selected.ID],{text:s,video:$('video').value});$('limit').textContent=s.length+' / 1 000';$('copy').disabled=!s.trim();$('link').disabled=!$('video').value.trim();$('feedback').textContent=''}
 $('draft').oninput=$('video').oninput=update
-function chat(){let box=$('chat');box.replaceChildren();for(let x of data.Chat||[]){if(!(x.Name+' '+x.Text).toLowerCase().includes($('search').value.toLowerCase()))continue
-let row=el('div',''),b=el('button','+ Citat');b.onclick=()=>window.replay.report.quote(x);b.hidden=!!window.deviceOptions.Custom.Hidden?.report;row.append(b,el('b','R'+x.Round+' · '+x.Name+'  '),document.createTextNode(x.Text));box.append(row)}
-if(!box.childElementCount)box.textContent=data.Chat?.length?'Inga träffar.':'Inga chattmeddelanden hittades.'}
+function chat(){window.replay.renderMatchChat(data)}
 $('search').oninput=chat
 $('templates').hidden=true
 $('copy').onclick=()=>copy($('draft').value,'feedback');$('link').onclick=()=>copy($('video').value,'feedback')
@@ -522,6 +544,7 @@ function render(){
  if(sorting==='old')items.reverse()
  if(sorting==='map')items.sort((a,b)=>mapName(a).localeCompare(mapName(b)))
  if(sorting==='pins')items.sort((a,b)=>countPins(b)-countPins(a))
+ items.sort(favoritesFirst)
  $('space').textContent=items.length+(items.length===1?' match · ':' matcher · ')+mb(items.reduce((s,i)=>s+i.Size,0))
  if(!items.length)box.append(el('small',catalog.length?'Inga träffar.':'Dina importerade matcher visas här.'))
  if(!items.length){let tpl=document.createElement('template');tpl.innerHTML='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg>';box.firstChild.prepend(tpl.content)}
@@ -560,9 +583,24 @@ function render(){
  let size=el('small',mb(i.Size));size.className='size'
  let tools=el('div','');tools.className='tools'
  let op=actionButton('Öppna',()=>loadFile({name:i.File},'open?key='+i.Key));op.className='openMatch';op.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>')
- let star=actionButton(i.Star?'★':'☆',async()=>{let s=await api('star?key='+i.Key);i.Star=s.Star;render()});star.title='Favorit';if(i.Star)star.className='gold'
+ let star=actionButton(i.Star?'★':'☆',async()=>{
+  const state=await toggleFavorite(i)
+  if(state.Star)libPage=0
+  render()
+  if(state.Star){
+   box.scrollTop=0
+   const first=box.querySelector('.tile')
+   if(first?.querySelector('.file')?.title===i.File){
+    first.querySelector('.tools [aria-pressed]')?.focus({preventScroll:true})
+    first.scrollIntoView({block:'nearest'})
+   }
+  }
+ });star.title='Favorit';if(i.Star)star.className='gold'
  let del=actionButton('×',async()=>{if(confirm('Radera analys, ljudspår, anteckningar och bokmärken för '+i.File+'?')){await api('remove?key='+i.Key);await refresh()}});del.title='Ta bort match'
- tools.append(op);smartLibrary.decorate(i,details,tools);tools.append(star,del);first.onclick=()=>op.click();card.append(first,result,date,pins,size,tools);box.append(card)}
+ op.ariaLabel=op.textContent.trim()+' · '+i.File
+ star.ariaLabel=star.title+' · '+i.File;star.setAttribute('aria-pressed',String(!!i.Star))
+ del.ariaLabel=del.title+' · '+i.File
+ tools.append(op,laterQueue.shortcut({Key:i.Key,Name:i.File}));smartLibrary.decorate(i,details,tools);tools.append(star,del);first.onclick=()=>op.click();card.append(first,result,date,pins,size,tools);box.append(card)}
 }
 let scanTimer,lastDownloads,refreshVersion=0,scanning=false
 const scanButton=actionButton(document.documentElement.lang==='sv'?'Sök efter demos':'Scan for demos',async()=>{
@@ -599,7 +637,7 @@ async function refresh(auto=false,manual=false){
  if(!window.deviceOptions.Custom.Hidden?.speech){
  const review=actionButton('Importera och välj röst',()=>loadFile({name:f.Name},'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date+'&source='+f.Source,null,true))
  review.className='vsImport';row.append(review)}
- downloads.append(row)}
+ row.append(laterQueue.shortcut({Name:f.Name,Size:f.Size,Date:f.Date}));downloads.append(row)}
  if(!downloads.childElementCount)downloads.append(el('small',idx.Folder?'Inga demofiler hittades.':'Mappen är inte tillgänglig. Välj en fil manuellt.'))
 }
 $('find').oninput=render

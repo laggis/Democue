@@ -22,7 +22,7 @@ if errorlevel 1 (
   goto failed
 )
 echo Building whisper.cpp with NMake and the x64 MSVC environment.
-call "%~dp0build.cmd" -source
+call "%~dp0build.cmd" -source %*
 set "result=%errorlevel%"
 popd
 exit /b %result%

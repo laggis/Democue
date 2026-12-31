@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.51.4"
+const version = "1.0.0"
 const runtimeZip = "whisper-bin-x64.zip"
 const model = "ggml-base.bin"
 
@@ -119,7 +119,11 @@ func main() {
 	}()
 	full := flag.Bool("speech", false, "include verified Whisper CPU runtime and multilingual Base model")
 	source := flag.Bool("source", false, "compile the Windows CPU worker with CMake and Visual Studio")
+	vulkan := flag.Bool("vulkan", false, "also compile the optional Vulkan worker with -source")
 	flag.Parse()
+	if *vulkan && !*source {
+		panic("-vulkan requires -source")
+	}
 	if *source && *full {
 		panic("Choose -source or -speech")
 	}
@@ -150,10 +154,27 @@ func main() {
 	flags := "-ldflags=-s -w"
 	var built []string
 	if *source {
-		worker := compileWorker(stage)
+		worker := compileWorker(stage, false)
 		var hash string
 		built, hash = packageWorker(stage, worker)
 		flags += " -X main.builtWhisperSHA=" + hash
+		if *vulkan {
+			worker := compileWorker(stage, true)
+			rel := "speech/vulkan/whisper-cli.exe"
+			dst := filepath.Join(stage, rel)
+			check(os.MkdirAll(filepath.Dir(dst), 0755))
+			f := open(worker)
+			copyFile(dst, f)
+			check(f.Close())
+			hash := digest(dst)
+			flags += " -X main.builtVulkanSHA=" + hash
+			manifest, e := os.OpenFile(filepath.Join(stage, "Speech-SHA256.txt"), os.O_APPEND|os.O_WRONLY, 0644)
+			check(e)
+			_, e = fmt.Fprintf(manifest, "%s  %s\n", hash, rel)
+			check(e)
+			check(manifest.Close())
+			built = append(built, rel)
+		}
 	}
 	cmd := exec.Command("go", "build", "-mod=vendor", "-buildvcs=false", "-trimpath", flags, "-o", out, ".")
 	cmd.Dir = "src"
@@ -161,7 +182,7 @@ func main() {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	check(cmd.Run())
-	files := []string{"LICENSES.txt", "src/THREE-LICENSE.txt", "docs/README-EN.txt", "docs/LAS-MIG.txt", "START.txt"}
+	files := []string{"LICENSES.txt", "src/THREE-LICENSE.txt", "src/ai96/ORT-LICENSE", "src/ai96/Tokenizer-LICENSE", "src/ai96/ORT-ThirdPartyNotices.txt"}
 	license, err := os.ReadFile("LICENSE")
 	check(err)
 	embedded, err := os.ReadFile("src/LICENSE")
@@ -169,7 +190,7 @@ func main() {
 	if !bytes.Equal(license, embedded) || len(license) < 30000 {
 		panic("Check LICENSE and src/LICENSE")
 	}
-	files = append(files, "LICENSE", "CHANGELOG.md", "PRIVACY.md")
+	files = append(files, "LICENSE")
 	if *full {
 		files = append(files, "Speech-SHA256.txt")
 	}
@@ -191,7 +212,7 @@ func main() {
 	check(e)
 	z := zip.NewWriter(f)
 	for _, p := range files {
-		w, e := z.Create(p)
+		w, e := z.Create(archiveName(p))
 		check(e)
 		src := open(filepath.Join(stage, p))
 		_, e = io.Copy(w, src)
@@ -202,4 +223,16 @@ func main() {
 	check(f.Close())
 	check(os.Rename(temp, filepath.Join("dist", name)))
 	fmt.Println("Extract the entire ZIP and run DemoCue.exe:", filepath.Join("dist", name))
+}
+
+// Stage files at their original paths so the speech builder can verify them first.
+func archiveName(p string) string {
+	switch {
+	case p == "DemoCue.exe" || strings.HasPrefix(p, "speech/"):
+		return p
+	case p == "Speech-SHA256.txt":
+		return "speech/" + p
+	default:
+		return "Licenses/" + filepath.Base(p)
+	}
 }

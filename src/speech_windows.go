@@ -10,36 +10,44 @@ func hideSpeechWindow(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{HideWi
 
 // serveSpeech is serialized. Keep a verified model open without write or
 // delete sharing. A changed path must resolve to the same locked file ID.
-var lockedModel *os.File
+type verifiedFile struct {
+	file   *os.File
+	digest string
+}
 
-func modelOK(path, want string) bool {
+var modelLock, vulkanLock verifiedFile
+
+func modelIssue(path, want string) string { return modelLock.issue(path, want) }
+func gpuIssue(path, want string) string   { return vulkanLock.issue(path, want) }
+func (lock *verifiedFile) issue(path, want string) string {
 	name, e := syscall.UTF16PtrFromString(path)
 	if e != nil {
-		return false
+		return "read"
 	}
 	h, e := syscall.CreateFile(name, syscall.GENERIC_READ, syscall.FILE_SHARE_READ, nil, syscall.OPEN_EXISTING, syscall.FILE_ATTRIBUTE_NORMAL, 0)
 	if e != nil {
-		return false
+		return "read"
 	}
 	file := os.NewFile(uintptr(h), path)
 	info, e := file.Stat()
 	if e != nil || !info.Mode().IsRegular() {
 		file.Close()
-		return false
+		return "read"
 	}
-	if lockedModel != nil {
-		prev, err := lockedModel.Stat()
-		if err == nil && os.SameFile(prev, info) {
+	if lock.file != nil {
+		prev, err := lock.file.Stat()
+		if err == nil && lock.digest == want && os.SameFile(prev, info) {
 			file.Close()
-			return true
+			return ""
 		}
-		lockedModel.Close()
-		lockedModel = nil
+		lock.file.Close()
+		lock.file = nil
 	}
 	if !speechHash(file, want) {
 		file.Close()
-		return false
+		return "mismatch"
 	}
-	lockedModel = file
-	return true
+	lock.digest = want
+	lock.file = file
+	return ""
 }

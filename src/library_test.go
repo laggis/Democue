@@ -37,7 +37,7 @@ func TestStudioHistory(t *testing.T) {
 	if got.Replay == nil || got.Replay.Version != replayVersion || len(got.Replay.Actions) != 1 || len(got.Replay.Events) != 1 {
 		t.Fatal("upgrade")
 	}
-	if !got.Star || got.Pins["10"][0] != 1.25 || got.File != "one.dem" || got.CT != 13 {
+	if !got.Star || got.StarredAt <= 0 || got.Pins["10"][0] != 1.25 || got.File != "one.dem" || got.CT != 13 {
 		t.Fatal("state")
 	}
 	if b, e := os.ReadFile(filepath.Join(root, k, "10.ogg")); e != nil || string(b) != "example" {
@@ -111,5 +111,25 @@ func TestLocalView(t *testing.T) {
 	}
 	if g, _ := item(k); g.Opened != f.Opened || !g.Star || g.View.Player != "10" {
 		t.Fatal("state not preserved")
+	}
+}
+
+func TestFavoriteTime(t *testing.T) {
+	old := root
+	root = t.TempDir()
+	defer func() { root = old }()
+	k := strings.Repeat("b", 64)
+	if err := cache(&Match{Key: k, Map: "de_cache", Players: map[string]*Player{}}, "demo.dem"); err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []bool{true, false, true} {
+		_, err := handle("star", httptest.NewRecorder(), httptest.NewRequest("POST", "/?key="+k, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := item(k)
+		if err != nil || saved.Star != on || (saved.StarredAt > 0) != on {
+			t.Fatal(err, saved)
+		}
 	}
 }

@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict')
+const code=require('node:fs').readFileSync(__dirname+'/speech.js','utf8')
+const [trials,advise]=new Function(code.split('const speechUI=')[0]+';return [voiceTrials,voiceModelAdvice]')()
+assert.deepEqual(trials(12,0,true),[{engine:'cpu',threads:4},{engine:'cpu',threads:8},{engine:'auto',threads:4}])
+assert.deepEqual(trials(12,3,false),[{engine:'cpu',threads:3}])
+assert.deepEqual(trials(1,0,false),[{engine:'cpu',threads:1}])
+for(let n=1;n<65;n++) for(const t of trials(n,0,true))assert(t.threads<=n&&t.threads>=1)
+const both={SpeechSmall:true,SpeechModel:true},fast={ms:180,seconds:2}
+assert.equal(advise('base',fast,16000,both),'Whisper Small')
+assert.equal(advise('base',fast,4000,both),'Whisper Base')
+assert.equal(advise('small',{ms:2000,seconds:2},16000,both),'Whisper Base')
+assert.equal(advise('base',fast,32000,{SpeechModel:true}),'Whisper Base')

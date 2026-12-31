@@ -7,16 +7,22 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
 
 type Custom struct {
+	AutoUpdates                                         bool
+	SkippedRelease                                      string
+	ContextMode, VoicePreset, VoiceEngine               string
+	VoiceThreads                                        int
 	ExtraFolders                                        []string
 	StartPage, Accent                                   string
 	PageSize, ScanSeconds                               int
 	ForgetPlayer, ForgetFilters, HideRecent, ManualScan bool
 	NoGrid, Compact, ReduceMotion                       bool
+	LargeText, HighContrast                             bool
 	MyID                                                string
 	Folder                                              string
 	Days                                                int
@@ -47,6 +53,15 @@ func saveCustom(w http.ResponseWriter, r *http.Request) (any, error) {
 	var c Custom
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&c); err != nil {
 		return nil, err
+	}
+	if c.SkippedRelease != "" && !releaseTag.MatchString(c.SkippedRelease) {
+		return nil, fmt.Errorf("Invalid skipped release")
+	}
+	if c.ContextMode != "" && c.ContextMode != "standard" && c.ContextMode != "balanced" && c.ContextMode != "advanced" {
+		return nil, fmt.Errorf("Invalid context mode")
+	}
+	if c.VoicePreset != "" && c.VoicePreset != "recommended" && c.VoicePreset != "fast" && c.VoicePreset != "thorough" || c.VoiceEngine != "" && c.VoiceEngine != "auto" && c.VoiceEngine != "cpu" || c.VoiceThreads < 0 || c.VoiceThreads > runtime.NumCPU() {
+		return nil, fmt.Errorf("Invalid voice settings")
 	}
 	switch c.StartPage {
 	case "", "overview", "resume", "review", "analytics", "replay":

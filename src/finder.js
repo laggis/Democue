@@ -15,6 +15,17 @@ function roomFile(name,id){
  if(!id||!name.toLowerCase().startsWith(id))return false
  return /^(?:-\d+){0,3}(?: \(\d+\))?\.dem(?: \(\d+\))?(?:\.(?:zst|bz2|gz))?$/i.test(name.slice(id.length))
 }
+function demoRoomID(name){
+ if(typeof name!=='string')return ''
+ const id=roomCode(name.split('-').slice(0,6).join('-').split(/[ .]/)[0])
+ return id&&roomFile(name,id)?id:''
+}
+function setDemoRoomLink(link,name){
+ const id=demoRoomID(name)
+ link.hidden=!id
+ if(id)link.href='https://www.faceit.com/en/cs2/room/'+id
+ else link.removeAttribute('href')
+}
 function selfSummary(m,id){
  const p=m.Players?.[id]
  if(!p)return null
@@ -39,7 +50,7 @@ const finder=(()=>{
  const tab=el('button',''),page=el('section','')
  tab.id='navFaceit';tab.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>FACEIT'
  $('navdl').after(tab)
- const dash=el('button',t('Dashboard','Översikt'))
+ const dash=el('button',t('Dashboard','Min översikt'))
  dash.id='navDash';$('navlib').after(dash)
  dash.insertAdjacentHTML('afterbegin','<svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 14V9M7 14V2M12 14V6"/></svg>')
  const reports=el('button',t('Reports','Rapporter'))
@@ -71,10 +82,7 @@ const finder=(()=>{
  let screen=0,revision=0,localList=[],batchText='',myID='',summaryCache=new Map()
  const profileID=()=>window.deviceOptions.Custom.MyID||''
  const stampDay=x=>new Date(x.Imported).toLocaleDateString(sv?'sv-SE':'en-GB',{day:'numeric',month:'short',year:'numeric'})
- const roomOf=f=>{
-  const id=roomCode((f.File.match(/^[1-9][0-9]{0,3}-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i)||[""])[0])
-  return id&&roomFile(f.File,id)?id:''
- }
+ const roomOf=f=>demoRoomID(f.File)
  function roomLink(id){
   const a=el('a',t('Matchroom ↗','Matchrum ↗'));a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'
   a.href='https://www.faceit.com/en/cs2/room/'+id
@@ -113,6 +121,8 @@ const finder=(()=>{
  function renderCards(container,items,who=''){
   container.replaceChildren()
   if(!items.length){container.append(notice(t('No matching demos. History uses original FACEIT filenames.','Inga träffar. Historiken utgår från FACEIT-filernas originalnamn.')));return}
+  const initial=items.slice(),mounted=new Map()
+  items=initial.slice().sort(favoritesFirst)
   let shown=0
   function more(){
    const list=items.slice(shown,shown+20);shown+=list.length
@@ -122,7 +132,15 @@ const finder=(()=>{
     title.append(el('strong',mapName(f)),el('small',t('Imported ','Importerad ')+stampDay(f)))
     const star=button('',async()=>{
      star.disabled=true
-     try{const state=await api('star?key='+f.Key);f.Star=state.Star;paintStar()}
+     try{
+      await toggleFavorite(f);paintStar()
+      if(!container.contains(row))return
+      // Move existing rows so unsaved match notes and expanded details survive.
+      const visible=initial.filter(x=>mounted.has(x)).sort(favoritesFirst)
+      const next=container.querySelector(':scope > button')
+      for(const x of visible)container.insertBefore(mounted.get(x),next)
+      if(f.Star)row.scrollIntoView({block:'nearest'})
+     }
      catch{msg.textContent=t('Could not save.','Kunde inte spara.')}finally{star.disabled=false}
     })
     function paintStar(){star.textContent=f.Star?'★':'☆';star.setAttribute('aria-pressed',String(f.Star))}
@@ -142,7 +160,7 @@ const finder=(()=>{
     detail.append(members,el('p',roster(f).map(p=>p.name).join(' · ')),txt,save,msg)
     tools.append(star,...(roomOf(f)?[roomLink(roomOf(f))]:[]),button(t('Open','Öppna'),()=>openLocal(f,who)))
     line.append(img,title,el('b',score(f)),tools)
-    row.append(line,detail);container.append(row)
+    row.append(line,detail);mounted.set(f,row);container.append(row)
    }
    if(shown<items.length){const next=button(t('Show more','Visa fler'),()=>{next.remove();more()});container.append(next)}
   }
@@ -408,5 +426,118 @@ const finder=(()=>{
   }catch{if(token===epoch){cancel();status.textContent=t('Could not check the folder. Try again.','Kunde inte kontrollera mappen. Försök igen.')}}
  }
  window.addEventListener('pagehide',leave)
- return {sync,leave}
+ return {sync,leave,async findLater(code){await navigate(false);if(active){input.value=code;search()}}}
+})()
+
+// Store references only. The existing importer and FACEIT finder own all
+// file access. Queue changes never launch an import or a network lookup.
+const laterQueue=(()=>{
+ const t=(en,sv)=>document.documentElement.lang==='sv'?sv:en
+ const panel=el('details',''),title=t('Review later','Granska senare')
+ panel.id='laterQueue'
+ panel.innerHTML=`<summary>${title} · <span id=laterCount>…</span></summary>
+ <div class="tools"><input id=laterRoom type=text autocomplete=off placeholder="${t('FACEIT matchroom link or ID','FACEIT-matchlänk eller ID')}">
+ <input id=laterNote type=text maxlength=240 autocomplete=off placeholder="${t('Optional note · player, round…','Valfri anteckning · spelare, runda…')}">
+ <button class=primary id=laterAdd>${t('Save room','Spara matchrum')}</button>
+ <button id=laterPick>${t('Choose demo','Välj demo')}</button><input id=laterFile hidden type=file accept=".dem,.zst,.bz2,.gz"></div>
+ <small>${t('Drop a demo here or use a match link. Only references and notes are stored locally. Keep the file. No automatic reports.','Släpp en demo här eller ange en matchlänk. Bara referenser och anteckningar sparas lokalt. Behåll filen. Inga automatiska rapporter.')}</small>
+ <p role=status id=laterStatus></p><section id=laterList></section>`
+ $('libraryView').prepend(panel)
+ const room=$('laterRoom'),note=$('laterNote'),status=$('laterStatus'),list=$('laterList'),pick=$('laterFile')
+ for(const field of [room,note])field.setAttribute('aria-label',field.placeholder)
+ let rows=[],revision=0
+ const fileRef=f=>({Name:f.name,Size:f.size,Date:f.lastModified})
+ const same=(a,b)=>a.Room?a.Room===b.Room:a.Key?a.Key===b.Key:!b.Key&&a.Name===b.Name&&a.Size===b.Size&&a.Date===b.Date
+ const validFile=f=>f&&/\.dem(?:\.(?:zst|bz2|gz))?$/i.test(f.name)&&f.size>0
+ const openSaved=f=>loadFile({name:f.File},'open?key='+f.Key)
+ async function save(op='',entry){
+  const n=++revision
+  try{
+   const result=await api('review-later'+(op?'?op='+op:''),entry?JSON.stringify(entry):null)
+   if(n===revision){rows=result||[];paint()}
+   return true
+  }catch(e){panel.open=true;status.textContent=t('Queue unavailable · ','Kön är inte tillgänglig · ')+e.message;return false}
+ }
+ async function add(entry,fromForm=false){
+  const old=rows.some(x=>same(x,entry))
+  const memo=fromForm?note.value.trim():''
+  if(!await save('add',{...entry,Note:memo}))return
+  panel.open=true
+  status.textContent=old?t('Already saved. Edit the existing note below.','Redan sparad. Redigera befintlig anteckning nedan.'):t('Saved for later.','Sparad för senare.')
+  if(fromForm&&!old){note.value='';if(entry.Room)room.value=''}
+  if(!fromForm)panel.scrollIntoView({block:'nearest'})
+ }
+ function saveRoom(){
+  const id=roomCode(room.value)
+  if(!id){status.textContent=t('Enter a FACEIT CS2 matchroom link or match ID.','Ange en FACEIT-matchlänk för CS2 eller ett match-ID.');return}
+  return add({Room:id},true)
+ }
+ function addFile(f){
+  if(!validFile(f)){status.textContent=t('Choose a non-empty .dem or compressed demo.','Välj en demofil eller komprimerad demo med innehåll.');return}
+  return add(fileRef(f),true)
+ }
+ $('laterAdd').onclick=saveRoom
+ room.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveRoom()}}
+ $('laterPick').onclick=()=>pick.click()
+ pick.onchange=()=>{if(pick.files.length)addFile(pick.files[0]);pick.value=''}
+ panel.ondrop=e=>{
+  e.preventDefault();e.stopPropagation();document.body.classList.remove('drag');panel.open=true
+  if(e.dataTransfer.files.length>1){status.textContent=t('Drop one demo at a time.','Släpp en demo i taget.');return}
+  if(e.dataTransfer.files.length)addFile(e.dataTransfer.files[0])
+  else{room.value=e.dataTransfer.getData('text/plain');saveRoom()}
+ }
+ async function open(x){
+  if(x.Room){await finder.findLater(x.Room);return}
+  if(x.Key){await openSaved({File:x.Name,Key:x.Key});return}
+  const index=await api('index?scan=1')
+  const files=(index.Downloads||[]).filter(f=>f.Name===x.Name&&f.Size===x.Size&&f.Date===x.Date)
+  if(files.length===1){
+   const f=files[0]
+   await loadFile({name:f.Name},'download?name='+encodeURIComponent(f.Name)+'&size='+f.Size+'&modified='+f.Date+'&source='+f.Source)
+  }else{
+   status.textContent=t('No unique file in your demo folders. Use Choose again for ','Ingen entydig fil i dina demomappar. Använd Välj igen för ')+x.Name
+  }
+ }
+ function paint(){
+  $('laterCount').textContent=rows.length
+  list.replaceChildren()
+  for(const x of rows){
+   const row=el('div',''),info=el('div',''),actions=el('div','')
+   row.className='laterRow';actions.className='tools'
+   info.append(el('bdi',x.Room?'FACEIT · '+x.Room:x.Name),el('small',new Date(x.Added).toLocaleString(document.documentElement.lang)+(x.Note?' · '+x.Note:'')))
+   actions.append(actionButton(x.Room?t('Find demo','Hitta demo'):t('Open','Öppna'),()=>open(x)))
+   if(x.Room){
+    const link=el('a',t('Matchroom ↗','Matchrum ↗'))
+    link.href='https://www.faceit.com/en/cs2/room/'+encodeURIComponent(x.Room);link.target='_blank';link.rel='noopener noreferrer'
+    actions.append(link)
+   }else if(!x.Key){
+    const file=el('input','');file.type='file';file.hidden=true;file.accept=pick.accept
+    file.onchange=()=>{
+     const f=file.files[0];file.value=''
+     if(!f)return
+     if(!same(x,fileRef(f))){status.textContent=t('File name, size or date differs. Check the original file.','Filnamn, storlek eller datum skiljer sig. Kontrollera originalfilen.');return}
+     loadFile(f)
+    }
+    actions.append(file,actionButton(t('Choose again','Välj igen'),()=>file.click()))
+   }
+   actions.append(actionButton(t('Note','Anteckning'),async()=>{
+    const v=prompt(t('Note (max 240 characters)','Anteckning (max 240 tecken)'),x.Note)
+    if(v!==null&&await save('edit',{...x,Note:v}))status.textContent=t('Note saved.','Anteckning sparad.')
+   }),actionButton(t('Remove','Ta bort'),async()=>{
+    if(confirm(t('Remove this reminder and its note? The demo stays.','Ta bort påminnelsen och anteckningen? Demon finns kvar.'))&&await save('remove',x))status.textContent=t('Removed from queue.','Borttagen från kön.')
+   }))
+   row.append(info,actions);list.append(row)
+  }
+ }
+ function shortcut(x){
+  const b=actionButton(t('+ Later','+ Senare'),()=>add(x))
+  if(x.Key){
+   b.className='laterClock'
+   b.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.8V12l3.6 2.2"/></svg>'
+  }
+  b.title=title;b.setAttribute('aria-label',title+' · '+x.Name);return b
+ }
+ panel.ontoggle=()=>{if(panel.open)save()}
+ save()
+ return {shortcut}
 })()

@@ -1287,6 +1287,9 @@ static size_t aheads_masks_nbytes(struct whisper_aheads_masks & aheads_masks) {
     return size;
 }
 
+#ifdef GGML_USE_VULKAN
+thread_local bool democue_gpu_active = false;
+#endif
 static ggml_backend_t whisper_backend_init_gpu(const whisper_context_params & params) {
     ggml_log_set(g_state.log_callback, g_state.log_callback_user_data);
 
@@ -1315,6 +1318,13 @@ static ggml_backend_t whisper_backend_init_gpu(const whisper_context_params & pa
 
     WHISPER_LOG_INFO("%s: using %s backend\n", __func__, ggml_backend_dev_name(dev));
     ggml_backend_t result = ggml_backend_dev_init(dev, nullptr);
+#ifdef GGML_USE_VULKAN
+    // DemoCue: confirm successful initialization even in quiet CLI mode.
+    if (result) {
+        democue_gpu_active = true;
+        fprintf(stderr, "DEMOCUE_VULKAN=%s\n", ggml_backend_dev_description(dev));
+    }
+#endif
     if (!result) {
         WHISPER_LOG_ERROR("%s: failed to initialize %s backend\n", __func__, ggml_backend_dev_name(dev));
     }
@@ -6877,6 +6887,8 @@ int whisper_full_with_state(
     }
 
     // TAGS: WHISPER_DECODER_INIT
+    // DemoCue independent frames must start with the same sampler as a fresh worker.
+    if (params.no_context && params.n_max_text_ctx == 0) state->decoders[0].rng.seed(0);
     for (int j = 1; j < n_decoders; j++) {
         auto & decoder = state->decoders[j];
 
