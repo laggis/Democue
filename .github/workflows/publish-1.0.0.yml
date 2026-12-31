@@ -1,0 +1,81 @@
+name: Publish DemoCue 1.0.0
+on:
+  push:
+    branches: ['publish/v1.0.0']
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'laggis/Democue' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_REPO: laggis/Democue
+      GH_TOKEN: ${{ github.token }}
+      TARGET: 56ad3092f72ce7effe7bc9e82367d321e6f7f7ec
+    steps:
+      - name: Confirm release target and Windows checks
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/laggis/Democue/branches/main --jq .commit.sha)" = "$TARGET"
+          gh api repos/laggis/Democue/actions/runs/53012513136 | jq -e --arg target "$TARGET" '.head_sha == $target and .conclusion == "success"'
+      - name: Assemble verified release assets
+        run: |
+          set -euo pipefail
+          cat > DemoCue-v1.0.0-SHA256SUMS.txt <<'SUMS'
+          a4d95443f169e9df52d2dbb0fe84ec497def6e4a07c7ec9180fcb911f7bdaa8b  DemoCue-v1.0.0-Full-Source-GitHub.zip
+          69d38afd376c2016dc41a02caef5b367fb84e57fc95b06583f8650eab67f8ee1  DemoCue-v1.0.0-Source-Patch-from-0.99.0.zip
+          a792b681c4c79c90237034420fb46eaa07f5860879106331641a1614415bce74  DemoCue-v1.0.0-Windows-x64-Core.zip
+          bfe0638dc24dfb4d18575a62cb86d11bc02e7c5f772089ab630837005bdfbe93  DemoCue-v1.0.0-Windows-x64-Full-Update.zip
+          SUMS
+          cat > release.md <<'NOTES'
+          **DemoCue 1.0 is our first stable release for Windows x64.** What started as a way to hear one player at a time now lets you find a moment in a CS2 demo, check it in context and save a clip to share.
+          
+          Thank you to everyone who tested the beta, sent us demos and pointed out where the interface was confusing. Your feedback shaped this release.
+          
+          ## Choose your download
+          
+          | Package | Choose it if… |
+          | --- | --- |
+          | [Core](https://github.com/laggis/Democue/releases/download/v1.0.0/DemoCue-v1.0.0-Windows-x64-Core.zip) | You’re new to DemoCue or want recorded voice playback, analytics, replay, clips and reports without a bundled transcription engine. |
+          | [Full Update](https://github.com/laggis/Democue/releases/download/v1.0.0/DemoCue-v1.0.0-Windows-x64-Full-Update.zip) | You already have a complete `speech` folder from Full 0.71.0 through 0.99.0 and want to keep using your existing Whisper engine and models. |
+          
+          **Full Update requires your existing speech folder.** Neither download bundles the Whisper runtime or model weights. If you need a fresh Full build, see the [build instructions](https://github.com/laggis/Democue/blob/v1.0.0/README.md#build-from-source).
+          
+          ## Get started
+          
+          1. Close DemoCue and extract the entire Windows ZIP into a new folder. Keep `Licenses` beside `DemoCue.exe`.
+          2. If you chose Full Update, copy your entire `speech` folder beside `DemoCue.exe`. Keep your old installation until you’ve checked the new one.
+          3. Run `DemoCue.exe`, keep the console open and select **Add demo**. If the browser doesn’t open, use the local address printed in the console.
+          4. Open **Overview** to review a match. **Help → Diagnostics → Run local checks** shows detected models and browser support for clip formats.
+          
+          ## What you can do in 1.0
+          
+          - **Find the moment.** Save matches for later, bookmark rounds and jump to a specific tick in CS2.
+          - **Hear one player.** Isolate recorded voices, search transcripts and check uncertain phrases against the original audio. Full supports local Whisper processing on CPU or compatible Vulkan hardware.
+          - **Review incidents together.** See flagged chat, voice matches and possible AFK events by player. Optional multilingual text analysis runs locally.
+          - **Study the match.** Explore player paths, heatmaps, highlights and round statistics.
+          - **Share evidence.** Export MP4 clips and prepare reports with quotes and timestamps. You choose what to submit.
+          
+          ## Coming from 0.99.0?
+          
+          The stable release adds a one-time welcome for returning users and tidies up the Windows folder. License notices now live in `Licenses`. The guide and release history are available under **Help** in English and Swedish.
+          
+          Voice availability depends on the demo. Transcripts and automated flags can be wrong. Listen to the recording and check surrounding messages before reporting.
+          
+          [Release history](https://github.com/laggis/Democue/blob/v1.0.0/CHANGELOG.md) · [Privacy](https://github.com/laggis/Democue/blob/v1.0.0/PRIVACY.md) · [SHA-256 checksums](https://github.com/laggis/Democue/releases/download/v1.0.0/DemoCue-v1.0.0-SHA256SUMS.txt) · [Report a bug](https://github.com/laggis/Democue/issues)
+          NOTES
+          gh api repos/laggis/Democue/git/blobs/fd99cad1c1fcd092d6d7832194fb1106b0f50224 | jq -er .content | base64 --decode > DemoCue-v1.0.0-Full-Source-GitHub.zip
+          gh api repos/laggis/Democue/git/blobs/e196713b95ce3592bd2ae4817954cda4c9b32abf | jq -er .content | base64 --decode > DemoCue-v1.0.0-Source-Patch-from-0.99.0.zip
+          gh api repos/laggis/Democue/git/blobs/7af9ed48cc2d57d479b0c424f6ac6ad0647e0bf4 | jq -er .content | base64 --decode > DemoCue-v1.0.0-Windows-x64-Core.zip
+          gh api repos/laggis/Democue/git/blobs/3f0131cdefec39322160dab8d4dace21e33ffbe3 | jq -er .content | base64 --decode > DemoCue-v1.0.0-Windows-x64-Full-Update.zip
+          sha256sum --check DemoCue-v1.0.0-SHA256SUMS.txt
+          for package in *.zip; do unzip -tq "$package"; done
+      - name: Upload packages and publish v1.0.0
+        run: |
+          set -euo pipefail
+          gh release create v1.0.0 --target "$TARGET" --title 'DemoCue v1.0.0 — Official Release' --notes-file release.md --draft *.zip DemoCue-v1.0.0-SHA256SUMS.txt
+          gh release edit v1.0.0 --draft=false --latest
