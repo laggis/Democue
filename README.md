@@ -1,10 +1,14 @@
 # DemoCue
 
+Review CS2 demos on Windows. Isolate player voice, search local transcripts, inspect rounds and export clips for match analysis or reports.
+
+**[Quick start](#quick-start)** · [Download DemoCue](https://github.com/laggis/Democue/releases) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/laggis/Democue/issues/new)
+
+> Review the original audio before using a transcript in a report.
+
 **CS2 demo review for Windows x64 · 1.0.0 Official Release · GPL-3.0-only**
 
-Find a round, isolate one player’s voice and replay the moments that matter. Review chat and possible AFK events alongside the audio. Save a clip or prepare a report after checking the original recording.
-
-[Releases](https://github.com/laggis/Democue/releases) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Build guide in Swedish](BYGGA.md)
+[Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Build guide in Swedish](BYGGA.md)
 
 ## Quick start
 
@@ -35,7 +39,6 @@ Open **Help → Diagnostics → Run local checks** to inspect installed models a
 ## Build from source
 
 **[Full source and offline instructions](FULL-SOURCE.md)** · The C++ worker, Go dependencies and readable frontend libraries are included. Run **build-from-source.cmd** to compile both DemoCue and Whisper on Windows. Run **build-full.cmd** for the same features with the prebuilt Whisper engine.
-
 
 Install [Go](https://go.dev/dl/) 1.26.5 or later and open a fresh terminal. Double-click **build.cmd** for Core or **build-full.cmd** for Full. Extract the resulting ZIP under **dist**. Go dependencies are vendored. Unless cached, Full downloads the [whisper.cpp v1.8.2 Windows archive](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.2) and the [multilingual Base model](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base.bin). Their SHA-256 digests are checked before packaging.
 
@@ -72,4 +75,3 @@ See [testing](CONTRIBUTING.md) and [security](SECURITY.md). GitHub Actions tests
 DemoCue is distributed under the [GNU General Public License version 3 only](LICENSE) (SPDX `GPL-3.0-only`), without warranty. Bundled third-party components retain their [respective notices](LICENSES.txt). See also the [Three.js](src/THREE-LICENSE.txt), [Whisper](speech/LICENSE-Whisper.txt) and [whisper.cpp](speech/LICENSE-whisper-cpp.txt) licenses.
 
 DemoCue is an independent community project. It is not affiliated with Valve or FACEIT.
-
